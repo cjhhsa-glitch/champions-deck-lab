@@ -13,8 +13,10 @@
 
 ```html
 <div id="cdl-app"></div>
-<img src="data:image/gif;base64," alt="" style="display:none" onerror="if(!window.cdlLoaded){window.cdlLoaded=1;var s=document.createElement('script');s.src='https://cjhhsa-glitch.github.io/champions-deck-lab/cdl.js';document.body.appendChild(s);}">
+<img src="data:image/gif;base64," alt="" style="display:none" onerror="if(!window.cdlLoaded){window.cdlLoaded=1;var L=function(u){var s=document.createElement('script');s.src=u;document.body.appendChild(s);};fetch('https://api.github.com/repos/cjhhsa-glitch/champions-deck-lab/commits/main',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){L(j.sha?'https://cdn.jsdelivr.net/gh/cjhhsa-glitch/champions-deck-lab@'+j.sha+'/cdl.js':'https://cjhhsa-glitch.github.io/champions-deck-lab/cdl.js');},function(){L('https://cjhhsa-glitch.github.io/champions-deck-lab/cdl.js');});}">
 ```
+
+글을 열 때마다 최신 커밋을 불러오므로, 저장소에 올리면 블로그에 바로 반영됩니다(글 수정 불필요).
 
 ## 데이터 출처
 
