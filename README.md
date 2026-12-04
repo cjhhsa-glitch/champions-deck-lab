@@ -5,12 +5,15 @@
 - **덱 메이커**: 싱글·더블 랜덤 덱, 추천 선출, 운영 가이드, 랜덤 샘플 세트와 세트별 설명
 - **싱글·더블 배틀 데이터**: 사용 순위, 포켓몬별 기술·도구·특성·성격·SP 배분 채용률, 함께 쓰인 포켓몬
 - **데미지 계산기**: Lv.50 · 챔피언스 SP 기준, 메가진화 자동 전환
+- **배틀 시뮬레이터**: 배틀 화면에서 기술을 눌러 실제로 HP를 깎아 보기 (난수·급소·날씨·필드·랭크·상태 반영)
+
+웹에서 바로 쓰기: https://cjhhsa-glitch.github.io/champions-deck-lab/
 
 블로그 글에 넣는 법: 글 편집에서 HTML 보기로 바꾸고 아래를 붙여넣습니다.
 
 ```html
 <div id="cdl-app"></div>
-<img src="data:image/gif;base64," alt="" style="display:none" onerror="if(!window.cdlLoaded){window.cdlLoaded=1;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/cjhhsa-glitch/champions-deck-lab@main/cdl.js';document.body.appendChild(s);}">
+<img src="data:image/gif;base64," alt="" style="display:none" onerror="if(!window.cdlLoaded){window.cdlLoaded=1;var s=document.createElement('script');s.src='https://cjhhsa-glitch.github.io/champions-deck-lab/cdl.js';document.body.appendChild(s);}">
 ```
 
 ## 데이터 출처
