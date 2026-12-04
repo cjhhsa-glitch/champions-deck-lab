@@ -1,0 +1,22 @@
+# Champions Deck Lab (웹판)
+
+포켓몬 챔피언스용 비공식 **팬 메이드** 도구입니다. 시즌 M-9 / 레귤레이션 M-D, 기준일 2026-12-03.
+
+- **덱 메이커**: 싱글·더블 랜덤 덱, 추천 선출, 운영 가이드, 랜덤 샘플 세트와 세트별 설명
+- **싱글·더블 배틀 데이터**: 사용 순위, 포켓몬별 기술·도구·특성·성격·SP 배분 채용률, 함께 쓰인 포켓몬
+- **데미지 계산기**: Lv.50 · 챔피언스 SP 기준, 메가진화 자동 전환
+
+블로그 글에 넣는 법: 글 편집에서 HTML 보기로 바꾸고 아래를 붙여넣습니다.
+
+```html
+<div id="cdl-app"></div>
+<img src="data:image/gif;base64," alt="" style="display:none" onerror="if(!window.cdlLoaded){window.cdlLoaded=1;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/cjhhsa-glitch/champions-deck-lab@main/cdl.js';document.body.appendChild(s);}">
+```
+
+## 데이터 출처
+
+- 사용 순위·세트·채용률: Battle data provided by Pokémon Champions Battle Data (https://championsbattledata.com, 비공식, 2026-12-03 집계)
+- 참가 가능 포켓몬·도구 목록: 공식 공지 https://champions-news.pokemon-home.com/ko/page/884.html · https://champions-news.pokemon-home.com/ko/page/878.html
+- 기술·특성·도구 이름과 설명, 포켓몬·도구 그림: PokeAPI (https://pokeapi.co)
+
+세트는 사용률 상위 항목을 묶은 예시이며 공식 덱이 아닙니다. Pokémon 및 관련 명칭의 권리는 각 권리자에게 있습니다.
