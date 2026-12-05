@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>CDL self-test</title></head>
+<body>
+<!-- update.js 가 헤드리스 크롬으로 열어 CDL.selfTest() 결과를 읽음 -->
+<div id="cdl-app"></div>
+<script src="../cdl.js"></script>
+<script>
+(function () {
+  var out = document.createElement("pre"); out.id = "cdl-selftest-out";
+  try {
+    var r = window.CDL && window.CDL.selfTest ? window.CDL.selfTest() : "[self-test] FAIL cdl.js 를 불러오지 못함";
+    out.textContent = "@@BEGIN@@\n" + r + "\n@@END@@";
+  } catch (e) { out.textContent = "@@BEGIN@@\n[self-test] FAIL 오류: " + (e && e.stack || e) + "\n@@END@@"; }
+  document.body.appendChild(out);
+})();
+</script>
+</body></html>

@@ -1,0 +1,37 @@
+# 매일 배틀 데이터·대회 파티를 새로 받아 cdl.js 를 다시 만들고, 자체 시험(PASS)을 통과하면 올림.
+# 블로그는 글을 열 때마다 최신 커밋을 불러오므로 따로 할 일 없음. 실패하면 아무것도 올리지 않음(사이트는 이전 데이터 그대로).
+name: 데이터 자동 업데이트
+on:
+  schedule:
+    - cron: '17 19 * * *'   # 매일 04:17 (한국 시간)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['build/**', '!build/data/stamp.json']   # 빌드 도구를 고치면 최신 데이터로 한 번 더 빌드
+permissions:
+  contents: write
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 데이터 받기 · 빌드 · 자체 시험
+        run: node build/update.js ${{ github.event_name != 'schedule' && '--force' || '' }}
+      - name: 바뀌었으면 올리기
+        shell: bash
+        run: |
+          git add -A cdl.js index.html img build/data/stamp.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Data update: battle data $(node -p "require('./build/data/stamp.json').generatedAt")"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main

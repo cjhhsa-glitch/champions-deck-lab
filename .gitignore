@@ -1,3 +1,12 @@
 blogger-test.html
 _parity.txt
 loader-test.html
+# 자동 업데이트 때 새로 받거나 만드는 파일 (저장소엔 안 올림)
+build/data/index.json
+build/data/rows/
+build/data/rowsD/
+build/data/*.tmp
+build/data/*.tmp/
+build/data/teams.json
+build/data/roster-data.txt
+build/data/used-*.txt
