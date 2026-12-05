@@ -186,7 +186,21 @@ var Data = (function () {
 // ───────────── 역할 ─────────────
 var Roles = {
   weatherKo: function (w) { return { sun: "쾌청", rain: "비", sand: "모래바람", snow: "설경" }[w] || w; },
-  describe: function (m) {
+  // ctx: 파티를 우선순위 순(선출 순서 → 나머지)으로 놓은 배열. 같은 설치기를 앞 순서 동료가 이미 맡으면 이 포켓몬은 다음 역할로 설명
+  ONCE: new Set(["스텔스록", "끈적끈적네트"]),  // 한 번만 깔리는 설치기 (압정뿌리기 3겹·독압정 2겹은 겹쳐 깔 수 있어 제외)
+  hazardBy: function (m, ctx) {
+    var v = m.keyMoves.H;
+    if (v === undefined || !ctx || !Roles.ONCE.has(v)) return null;
+    for (var i = 0; i < ctx.length && ctx[i] !== m; i++) if (ctx[i].keyMoves.H === v) return ctx[i];
+    return null;
+  },
+  order: function (d) {
+    var o = [];
+    d.picks.forEach(function (n) { d.team.forEach(function (m) { if (m.name === n && o.indexOf(m) < 0) o.push(m); }); });
+    d.team.forEach(function (m) { if (o.indexOf(m) < 0) o.push(m); });
+    return o;
+  },
+  describe: function (m, ctx) {
     function key(tag, fb) { return m.keyMoves[tag] !== undefined ? m.keyMoves[tag] : fb; }
     if (m.weather() !== null) return Roles.weatherKo(m.weather()) + " 깔기";
     if (m.format === "D") {
@@ -198,7 +212,7 @@ var Roles = {
       if (m.has("Q")) return key("Q", "스피드 조절") + " 스피드 조절";
       if (m.has("G") && m.offensive()) return "범위기 화력";
     }
-    if (m.has("H")) return key("H", "설치기") + " 설치";
+    if (m.has("H") && !Roles.hazardBy(m, ctx)) return key("H", "설치기") + " 설치";
     if (m.has("T")) return key("T", "트릭룸") + " 시동";
     if (m.has("S") && m.offensive()) return key("S", "랭크업") + " 후 스위핑";
     if (m.item === "구애스카프") return "구애스카프 선공";
@@ -282,7 +296,8 @@ DeckBuilder.prototype.build = function () {
     var weakCount = []; for (var a0 = 0; a0 < 18; a0++) weakCount.push(0);
     team.forEach(function (t) { for (var a = 0; a < 18; a++) if (t.weak[a] > 1) weakCount[a]++; });
     var any = function (f) { return team.some(f); };
-    var hasH = any(function (t) { return t.has("H"); }), hasP = any(function (t) { return t.has("P"); }), hasX = any(function (t) { return t.has("X"); });
+    var hMoves = new Set(team.filter(function (t) { return t.has("H"); }).map(function (t) { return t.keyMoves.H; }));
+    var hasH = hMoves.size > 0, hasP = any(function (t) { return t.has("P"); }), hasX = any(function (t) { return t.has("X"); });
     var hasMega = any(function (t) { return t.isMega; });
     var hasF = any(function (t) { return t.has("F"); }), hasSpeed = any(function (t) { return t.has("Q") || t.has("T"); }), hasI = any(function (t) { return t.has("I"); }), hasY = any(function (t) { return t.has("Y"); });
     var spread = team.filter(function (t) { return t.has("G"); }).length;
@@ -313,7 +328,7 @@ DeckBuilder.prototype.build = function () {
           if (spread < 2 && set.has("G") && set.offensive()) s += 1.5;
         } else {
           if (!hasH && set.has("H")) s += 5;
-          if (hasH && set.has("H")) s -= 2;
+          if (hasH && set.has("H")) s -= hMoves.has(set.keyMoves.H) && Roles.ONCE.has(set.keyMoves.H) ? 8 : 2;  // 한 번만 깔리는 같은 설치기(스텔스록 2마리 등)는 크게 감점
           if (!hasP && set.has("P")) s += 3;
           if (!hasX && set.has("X")) s += 1.5;
         }
@@ -370,11 +385,12 @@ function describeDoubles(team, ace) {
     [function (m) { return coverCount(ace, m) + (m.has("I") ? 1 : 0) + (m.has("Q") || m.has("T") ? 1 : 0); }, true],
     [function (m) { return m.speciesId in aceRank ? 10 - aceRank[m.speciesId] : 0; }, true]
   ]).slice(0, 2);
+  var dc = [partner, ace, back[0], back[1]];
   return {
     format: "D", team: team, ace: ace, type: type, title: ace.name + " 중심 더블 " + type,
     picks: [partner.name, ace.name, back[0].name, back[1].name],
-    plan: "선발 " + partner.name + "(" + Roles.describe(partner) + ") + " + ace.name + "(" + Roles.describe(ace) + ")" +
-      " · 후발 " + back[0].name + "(" + Roles.describe(back[0]) + "), " + back[1].name + "(" + Roles.describe(back[1]) + ")"
+    plan: "선발 " + partner.name + "(" + Roles.describe(partner, dc) + ") + " + ace.name + "(" + Roles.describe(ace, dc) + ")" +
+      " · 후발 " + back[0].name + "(" + Roles.describe(back[0], dc) + "), " + back[1].name + "(" + Roles.describe(back[1], dc) + ")"
   };
 }
 function describeSingles(team, ace) {
@@ -392,10 +408,11 @@ function describeSingles(team, ace) {
     [function (m) { return m.speciesId in mr ? 10 - mr[m.speciesId] : 0; }, true],
     [function (m) { return m.offensive() ? 1 : 0; }, false]
   ])[0];
+  var sc = [lead, ace, support];
   return {
     format: "S", team: team, ace: ace, type: type, title: ace.name + " 중심 " + type,
     picks: [lead.name, ace.name, support.name],
-    plan: "선봉 " + lead.name + ": " + Roles.describe(lead) + " · 에이스 " + ace.name + ": " + Roles.describe(ace) + " · 보조 " + support.name + ": " + Roles.describe(support)
+    plan: "선봉 " + lead.name + ": " + Roles.describe(lead, sc) + " · 에이스 " + ace.name + ": " + Roles.describe(ace, sc) + " · 보조 " + support.name + ": " + Roles.describe(support, sc)
   };
 }
 
@@ -546,7 +563,7 @@ var Explain = (function () {
     });
     return best;
   }
-  function usage(m) {
+  function usage(m, ctx) {
     var u = [];
     var immune = R18().filter(function (a) { return m.weak[a] === 0; });
     var quarter = R18().filter(function (a) { return m.weak[a] > 0 && m.weak[a] <= 0.25; });
@@ -572,7 +589,9 @@ var Explain = (function () {
     var k = m.keyMoves, v;
     if (m.weather() !== null) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 수혜 동료가 날씨 안에서 활약하도록 먼저 내고, 날씨가 끝나기 전에 교체로 다시 깔 수 있게 남겨두기");
     if (m.abuses() !== null) u.push("날씨 수혜: " + Roles.weatherKo(m.abuses()) + " 아래에서 " + m.activeAbility() + " 발동 — 날씨를 까는 동료 뒤에 내기");
-    if ((v = k.H) !== undefined) u.push("설치: 선봉이나 상대가 교체하는 턴에 " + v + " → 이후 상대가 교체로 들어올 때마다 " + (v === "끈적끈적네트" ? "스피드 1랭크 하락" : v === "독압정" ? "독 상태" : "피해가 쌓임"));
+    var hz = Roles.hazardBy(m, ctx);
+    if ((v = k.H) !== undefined && hz) u.push("설치: " + jo(v, "은/는") + " " + jo(hz.name, "이/가") + " 먼저 깖 — 한 번만 깔리므로 평소엔 공격·교체에 턴을 쓰고, 상대가 치웠거나 " + jo(hz.name, "이/가") + " 못 깔았을 때만 사용");
+    else if ((v = k.H) !== undefined) u.push("설치: 선봉이나 상대가 교체하는 턴에 " + v + " → 이후 상대가 교체로 들어올 때마다 " + (v === "끈적끈적네트" ? "스피드 1랭크 하락" : v === "독압정" ? "독 상태" : "피해가 쌓임"));
     if ((v = k.T) !== undefined) u.push("트릭룸: " + v + " 후 5턴 동안 느린 동료가 먼저 행동 — 남은 턴을 세며 느린 공격수로 마무리");
     if ((v = k.S) !== undefined) u.push("랭크업: 상대가 교체하거나 약한 공격만 할 수 있을 때 " + v + " → 이후 " + jo(bestAttack(m) || "공격기", "으로/로") + " 연속 처치");
     if ((v = k.P) !== undefined) u.push("교체 연결: 불리한 대면이면 " + jo(v, "으로/로") + " 빠지며 유리한 동료에게 넘김(" + (note(Notes.st, v) === null ? "빠지면서 피해도 줌)" : "빠지면서 효과를 남김)"));
@@ -717,7 +736,7 @@ var Explain = (function () {
     return lines;
   }
   function deckGuide(d) {
-    var t = d.team, lead = byName(d, d.picks[0]), ace = d.ace, sup = byName(d, d.picks[2]);
+    var t = d.team, lead = byName(d, d.picks[0]), ace = d.ace, sup = byName(d, d.picks[2]), ctx = Roles.order(d);
     var sb = d.title + "  ·  유형: " + d.type + "\n";
     sb += d.format === "D"
       ? "더블 배틀: 등록 6마리 중 4마리를 선출해 2마리씩 동시에 싸웁니다. 아래 [기본 선출]은 상대를 모를 때의 기준이고, 상대 팀을 본 뒤에는 「상대별 선출」로 고르세요.\n\n"
@@ -738,20 +757,20 @@ var Explain = (function () {
     else if (d.type === "내구형")
       sb += "받이 위주로 교체하며 상대 공격을 흡수하고, 설치기·상태이상·회복으로 천천히 이깁니다. 상대 에이스를 받을 포켓몬을 남겨두는 것이 핵심입니다.";
     else sb += "공격수와 받이가 섞인 구성. 불리한 대면은 교체로 받고, 유리한 대면에서 에이스가 압박합니다.";
-    sb += "\n  에이스 " + ace.name + ": " + Roles.describe(ace) + " · 약점 " + weaks(ace) + "\n\n";
+    sb += "\n  에이스 " + ace.name + ": " + Roles.describe(ace, ctx) + " · 약점 " + weaks(ace) + "\n\n";
     sb += "[기본 선출] " + d.picks.join(" · ") + "\n";
     if (d.format === "D") {
       var b2 = byName(d, d.picks[3]);
-      sb += "  선발 " + lead.name + ": " + Roles.describe(lead) + " — 첫 턴에 에이스가 안전하게 움직이도록 판을 만듦\n";
-      sb += "  선발 " + ace.name + ": " + Roles.describe(ace) + " — 옆 포켓몬이 만든 턴에 화력을 쏟음\n";
+      sb += "  선발 " + lead.name + ": " + Roles.describe(lead, ctx) + " — 첫 턴에 에이스가 안전하게 움직이도록 판을 만듦\n";
+      sb += "  선발 " + ace.name + ": " + Roles.describe(ace, ctx) + " — 옆 포켓몬이 만든 턴에 화력을 쏟음\n";
       var cov2 = R18().filter(function (a) { return ace.weak[a] > 1 && sup.weak[a] < 1; });
-      sb += "  후발 " + sup.name + ": " + Roles.describe(sup) + (cov2.length ? " — 에이스의 약점 " + typesKo(cov2) + " 공격을 받아줌" : "") + "\n";
-      sb += "  후발 " + b2.name + ": " + Roles.describe(b2) + " — 선발이 쓰러지거나 교체가 필요할 때 투입\n\n";
+      sb += "  후발 " + sup.name + ": " + Roles.describe(sup, ctx) + (cov2.length ? " — 에이스의 약점 " + typesKo(cov2) + " 공격을 받아줌" : "") + "\n";
+      sb += "  후발 " + b2.name + ": " + Roles.describe(b2, ctx) + " — 선발이 쓰러지거나 교체가 필요할 때 투입\n\n";
     } else {
-      sb += "  선봉 " + lead.name + ": " + Roles.describe(lead) + " — 첫 턴부터 할 일이 분명해 먼저 냄\n";
-      sb += "  에이스 " + ace.name + ": " + Roles.describe(ace) + " — 상대 받이를 먼저 소모시킨 뒤 꺼내 마무리\n";
+      sb += "  선봉 " + lead.name + ": " + Roles.describe(lead, ctx) + " — 첫 턴부터 할 일이 분명해 먼저 냄\n";
+      sb += "  에이스 " + ace.name + ": " + Roles.describe(ace, ctx) + " — 상대 받이를 먼저 소모시킨 뒤 꺼내 마무리\n";
       var cover = R18().filter(function (a) { return ace.weak[a] > 1 && sup.weak[a] < 1; });
-      sb += "  보조 " + sup.name + ": " + Roles.describe(sup) + (cover.length ? " — 에이스의 약점 " + typesKo(cover) + " 공격을 대신 받음" : " — 에이스와 함께 쓰인 데이터가 많은 동료") + "\n\n";
+      sb += "  보조 " + sup.name + ": " + Roles.describe(sup, ctx) + (cover.length ? " — 에이스의 약점 " + typesKo(cover) + " 공격을 대신 받음" : " — 에이스와 함께 쓰인 데이터가 많은 동료") + "\n\n";
     }
     var common = R18().filter(function (a) { return t.filter(function (m) { return m.weak[a] > 1; }).length >= 3 && t.filter(function (m) { return m.weak[a] < 1; }).length <= 1; });
     if (common.length) {
@@ -771,7 +790,7 @@ var Explain = (function () {
         ? (m === lead ? "선발 · 기본 선출" : m === ace ? "선발 에이스 · 기본 선출" : d.picks.indexOf(m.name) >= 0 ? "후발 · 기본 선출" : "교체 후보")
         : (m === lead ? "선봉 · 기본 선출" : m === ace ? "에이스 · 기본 선출" : m === sup ? "보조 · 기본 선출" : "교체 후보");
       sb += "■ " + m.name + " [" + pos + "]  " + m.typeText() + " / " + (m.item.length ? m.item : "도구 없음") + "\n";
-      sb += "  역할: " + Roles.describe(m) + "\n";
+      sb += "  역할: " + Roles.describe(m, ctx) + "\n";
       var helps = [];
       t.forEach(function (o) {
         if (o === m) return;
@@ -781,8 +800,8 @@ var Explain = (function () {
       if (helps.length) sb += "  동료 보완: " + helps.slice(0, 3).join(" / ") + " 약점 공격을 대신 받음\n";
       var goodVs = threats.filter(function (x) { var r = orderBy(t.map(function (o) { return rate(o, x); }), [[function (a) { return a.score; }, true]])[0]; return r.m === m && r.score >= 2; }).map(function (x) { return x.name; });
       if (goodVs.length) sb += "  이럴 때 선출: 상대에 " + jo(goodVs.slice(0, 5).join(", "), "이/가") + " 있을 때 팀 내 최선의 대응\n";
-      else if (pos === "교체 후보") sb += "  이럴 때 선출: 기본 선출 중 하나가 상대와 상성이 나쁠 때 같은 역할(" + Roles.describe(m) + ")로 교체\n";
-      usage(m).forEach(function (l, n) { sb += "    " + (n + 1) + ". " + l + "\n"; });
+      else if (pos === "교체 후보") sb += "  이럴 때 선출: 기본 선출 중 하나가 상대와 상성이 나쁠 때 같은 역할(" + Roles.describe(m, ctx) + ")로 교체\n";
+      usage(m, ctx).forEach(function (l, n) { sb += "    " + (n + 1) + ". " + l + "\n"; });
       sb += "\n";
     });
     sb += "※ 상대 대표 세트·대응 점수는 사용률 데이터와 타입 상성으로 계산한 참고값입니다. 실제 상대의 도구·기술은 다를 수 있습니다.\n";
@@ -1250,7 +1269,7 @@ document.addEventListener("keydown", function (e) { if (e.key === "Escape" && op
 var App = { tabs: {}, show: null, calc: null };
 
 // ── 세트 카드 ──
-function buildCard(m, isPick, extra) {
+function buildCard(m, isPick, extra, ctx) {
   var s = Data.byId[m.speciesId];
   var itemId = m.item.length ? CalcData.itemByKo[m.item] : null;
   var card = h("div", { class: "cdl-card" + (isPick ? " pick" : ""), tabindex: "0", title: "누르면 기술·특성·SP 이유와 사용법" }, [
@@ -1261,7 +1280,7 @@ function buildCard(m, isPick, extra) {
         h("div", { class: "cdl-rank" }, [s ? Data.rankShort(s) : "", isPick ? h("b", { style: "color:#8a6200" }, " · ★ 추천 선출") : null])
       ])
     ]),
-    h("div", { class: "cdl-card-item" }, [itemId && CalcData.hasIcon(itemId) ? img(iconUrl(itemId), "", m.item) : null, Roles.describe(m) + " · " + (m.item.length ? m.item : "도구 없음")]),
+    h("div", { class: "cdl-card-item" }, [itemId && CalcData.hasIcon(itemId) ? img(iconUrl(itemId), "", m.item) : null, Roles.describe(m, ctx) + " · " + (m.item.length ? m.item : "도구 없음")]),
     h("div", { class: "cdl-card-line" }, "특성: " + m.ability),
     h("div", { class: "cdl-card-line" }, "기술: " + m.moves.join(", ")),
     h("div", { class: "cdl-card-line" }, "SP: " + m.spText() + "  (성격 " + m.nature + ")"),
@@ -1475,7 +1494,7 @@ function savedList(actions, onEmpty) {
 }
 // 파티 머리: 에이스·유형, 추천 선출 라인업, 눈에 띄는 운영 가이드 버튼
 function deckHero(d) {
-  var D = d.format === "D", ace = d.ace;
+  var D = d.format === "D", ace = d.ace, ctx = Roles.order(d);
   var roles = D ? ["선발", "선발", "후발", "후발"] : ["선봉", "에이스", "보조"];
   var picks = d.picks.map(function (n) { return d.team.filter(function (m) { return m.name === n; })[0]; });
   var lineup = h("div", { class: "cdl-lineup", style: "grid-template-columns:repeat(" + picks.length + ",minmax(0,1fr))" }, picks.map(function (m, i) {
@@ -1483,7 +1502,7 @@ function deckHero(d) {
       h("span", { class: "cdl-lu-role" }, m === ace && D ? "선발 · 에이스" : roles[i]),
       img(monSprite(m), "", m.name),
       h("b", null, m.name),
-      h("span", { class: "cdl-lu-desc" }, Roles.describe(m))
+      h("span", { class: "cdl-lu-desc" }, Roles.describe(m, ctx))
     ]);
   }));
   var teaser = "", th = Explain.threatLines(d, 1)[0];
@@ -1501,7 +1520,7 @@ function deckHero(d) {
       h("div", { style: "min-width:0" }, [
         h("div", { class: "cdl-hero-tags" }, [h("span", { class: "fmt" }, D ? "더블" : "싱글"), h("span", { class: "typ" }, d.type), h("span", { class: "cdl-hero-btns" }, [saveButton(d), txtButton(d)])]),
         h("div", { class: "cdl-hero-title" }, d.title),
-        h("div", { class: "cdl-hero-sub" }, "에이스 " + ace.name + " · " + Roles.describe(ace))
+        h("div", { class: "cdl-hero-sub" }, "에이스 " + ace.name + " · " + Roles.describe(ace, ctx))
       ])
     ]),
     d.real ? realBox(d) : d.meta ? metaBox(d) : null,
@@ -1597,12 +1616,12 @@ function DeckTab() {
   function showDeck(fmt) { render(fmt.charAt(0) === "B" ? TopTeams.next(fmt.charAt(1)) : builders[fmt].next()); }
   function render(d) {
     current = d;
-    var errs = TopTeams.errors(d);
+    var errs = TopTeams.errors(d), ctx = Roles.order(d);
     clear(deckArea);
     deckArea.appendChild(deckHero(d));
     if (errs.length) deckArea.appendChild(h("div", { class: "cdl-warn" }, "데이터 오류 — " + errs.join(" / ")));
     deckArea.appendChild(h("div", { class: "cdl-teamhead" }, [h("b", null, "등록 6마리"), h("span", null, "노란 카드 = 추천 선출 · 카드를 누르면 기술·특성·SP 이유와 데미지 계산")]));
-    deckArea.appendChild(h("div", { class: "cdl-grid" }, d.team.map(function (m) { return buildCard(m, d.picks.indexOf(m.name) >= 0); })));
+    deckArea.appendChild(h("div", { class: "cdl-grid" }, d.team.map(function (m) { return buildCard(m, d.picks.indexOf(m.name) >= 0, null, ctx); })));
   }
   // 저장한 파티: 목록에서 열기·배틀·이름 바꾸기·삭제
   var savedBtn = h("button", { class: "cdl-btn cdl-savedbtn", onclick: function () { showSaved(); } });
@@ -2805,15 +2824,25 @@ function selfTest() {
   var rs = Data.roster.filter(function (s) { return rankOf(s, "S") > 0; }).length, rd = Data.roster.filter(function (s) { return rankOf(s, "D") > 0; }).length;
   log.push("ok   로스터 " + Data.roster.length + "종 · 세트 " + allSets.length + "개 · 싱글 순위 " + rs + "종 · 더블 순위 " + rd + "종");
   ["S", "D"].forEach(function (fmt) {
-    var b = new DeckBuilder(fmt), prev = null, inv = 0, rep = 0, aces = new Set();
+    var b = new DeckBuilder(fmt), prev = null, inv = 0, rep = 0, aces = new Set(), dupH = 0, dupG = 0;
     for (var i = 0; i < 1000; i++) {
       var d = b.next(), e = Validator.validate(d);
       if (d.picks[1] !== d.ace.name || d.picks.length !== (fmt === "D" ? 4 : 3) || d.team.some(function (m) { return m.format !== fmt; })) e.push("선출 형식");
       if (e.length) { inv++; if (inv <= 2) log.push("     예: " + e.join(" / ")); }
       if (d.key === prev) rep++;
       prev = d.key; aces.add(d.ace.speciesId);
+      // 한 번만 깔리는 설치기(스텔스록 등)를 선출 2마리가 같이 "설치" 역할로 맡으면 안 됨
+      var hz = d.team.filter(function (m) { return Roles.ONCE.has(m.keyMoves.H); }).map(function (m) { return m.keyMoves.H; });
+      var HZ = ["스텔스록 설치", "끈적끈적네트 설치"], twice = function (txt) { return HZ.some(function (x) { return txt.split(x).length > 2; }); };
+      var roles = d.team.map(function (m) { return Roles.describe(m, Roles.order(d)); });
+      var dupRole = HZ.some(function (x) { return roles.filter(function (r) { return r === x; }).length > 1; }) || twice(d.plan);
+      if (hz.length !== new Set(hz).size) {
+        dupH++;
+        if (dupG++ < 30) { var gt = Explain.deckGuide(d); if (twice(gt.split("[상대별 선출")[0]) || gt.indexOf("먼저 깖") < 0) dupRole = true; }
+      }
+      if (dupRole) { inv++; if (inv <= 2) log.push("     예: 설치 역할 중복 " + d.title); }
     }
-    if (inv || rep) bad(fmt + " 파티 위반 " + inv + " · 연속 동일 " + rep); else log.push("ok   " + (fmt === "D" ? "더블" : "싱글") + " 랜덤 파티 1000개 규칙 위반 0 · 연속 동일 0 · 에이스 " + aces.size + "종");
+    if (inv || rep) bad(fmt + " 파티 위반 " + inv + " · 연속 동일 " + rep); else log.push("ok   " + (fmt === "D" ? "더블" : "싱글") + " 랜덤 파티 1000개 규칙 위반 0 · 연속 동일 0 · 에이스 " + aces.size + "종" + (fmt === "S" ? " · 같은 설치기 2마리 " + dupH + "개(역할 중복 0)" : ""));
   });
   var expBad = 0;
   allSets.forEach(function (m) {
