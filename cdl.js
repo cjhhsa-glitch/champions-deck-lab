@@ -186,7 +186,8 @@ var Data = (function () {
 // ───────────── 역할 ─────────────
 var Roles = {
   weatherKo: function (w) { return { sun: "쾌청", rain: "비", sand: "모래바람", snow: "설경" }[w] || w; },
-  // ctx: 파티를 우선순위 순(선출 순서 → 나머지)으로 놓은 배열. 같은 설치기를 앞 순서 동료가 이미 맡으면 이 포켓몬은 다음 역할로 설명
+  // ctx: 파티를 설치기 담당 우선순위 순(에이스 아닌 선출 → 에이스 → 나머지)으로 놓은 배열, ctx.ace = 에이스.
+  // 같은 설치기를 앞 순서 동료가 이미 맡으면 이 포켓몬은 다음 역할로 설명. 에이스는 늦게 나와 마무리하는 역할이라 설치기는 '겸용'으로만 표시
   ONCE: new Set(["스텔스록", "끈적끈적네트"]),  // 한 번만 깔리는 설치기 (압정뿌리기 3겹·독압정 2겹은 겹쳐 깔 수 있어 제외)
   hazardBy: function (m, ctx) {
     var v = m.keyMoves.H;
@@ -196,12 +197,16 @@ var Roles = {
   },
   order: function (d) {
     var o = [];
-    d.picks.forEach(function (n) { d.team.forEach(function (m) { if (m.name === n && o.indexOf(m) < 0) o.push(m); }); });
+    d.picks.forEach(function (n) { d.team.forEach(function (m) { if (m.name === n && m !== d.ace && o.indexOf(m) < 0) o.push(m); }); });
+    o.push(d.ace);
     d.team.forEach(function (m) { if (o.indexOf(m) < 0) o.push(m); });
+    o.ace = d.ace;
     return o;
   },
-  describe: function (m, ctx) {
+  aceHazard: function (m, ctx) { return !!ctx && ctx.ace === m && m.has("H") && !Roles.hazardBy(m, ctx); },
+  describe: function (m, ctx, noH) {
     function key(tag, fb) { return m.keyMoves[tag] !== undefined ? m.keyMoves[tag] : fb; }
+    if (!noH && Roles.aceHazard(m, ctx)) return Roles.describe(m, ctx, true) + "(" + key("H", "설치기") + " 겸용)";
     if (m.weather() !== null) return Roles.weatherKo(m.weather()) + " 깔기";
     if (m.format === "D") {
       if (m.has("T")) return key("T", "트릭룸") + " 시동";
@@ -212,7 +217,7 @@ var Roles = {
       if (m.has("Q")) return key("Q", "스피드 조절") + " 스피드 조절";
       if (m.has("G") && m.offensive()) return "범위기 화력";
     }
-    if (m.has("H") && !Roles.hazardBy(m, ctx)) return key("H", "설치기") + " 설치";
+    if (m.has("H") && !noH && !Roles.hazardBy(m, ctx)) return key("H", "설치기") + " 설치";
     if (m.has("T")) return key("T", "트릭룸") + " 시동";
     if (m.has("S") && m.offensive()) return key("S", "랭크업") + " 후 스위핑";
     if (m.item === "구애스카프") return "구애스카프 선공";
@@ -385,7 +390,7 @@ function describeDoubles(team, ace) {
     [function (m) { return coverCount(ace, m) + (m.has("I") ? 1 : 0) + (m.has("Q") || m.has("T") ? 1 : 0); }, true],
     [function (m) { return m.speciesId in aceRank ? 10 - aceRank[m.speciesId] : 0; }, true]
   ]).slice(0, 2);
-  var dc = [partner, ace, back[0], back[1]];
+  var dc = [partner, back[0], back[1], ace]; dc.ace = ace;
   return {
     format: "D", team: team, ace: ace, type: type, title: ace.name + " 중심 더블 " + type,
     picks: [partner.name, ace.name, back[0].name, back[1].name],
@@ -408,7 +413,7 @@ function describeSingles(team, ace) {
     [function (m) { return m.speciesId in mr ? 10 - mr[m.speciesId] : 0; }, true],
     [function (m) { return m.offensive() ? 1 : 0; }, false]
   ])[0];
-  var sc = [lead, ace, support];
+  var sc = [lead, support, ace]; sc.ace = ace;
   return {
     format: "S", team: team, ace: ace, type: type, title: ace.name + " 중심 " + type,
     picks: [lead.name, ace.name, support.name],
@@ -591,6 +596,7 @@ var Explain = (function () {
     if (m.abuses() !== null) u.push("날씨 수혜: " + Roles.weatherKo(m.abuses()) + " 아래에서 " + m.activeAbility() + " 발동 — 날씨를 까는 동료 뒤에 내기");
     var hz = Roles.hazardBy(m, ctx);
     if ((v = k.H) !== undefined && hz) u.push("설치: " + jo(v, "은/는") + " " + jo(hz.name, "이/가") + " 먼저 깖 — 한 번만 깔리므로 평소엔 공격·교체에 턴을 쓰고, 상대가 치웠거나 " + jo(hz.name, "이/가") + " 못 깔았을 때만 사용");
+    else if ((v = k.H) !== undefined && Roles.aceHazard(m, ctx)) u.push("설치: 에이스라 " + jo(v, "은/는") + " 덤 — 늦게 나와 마무리하는 역할이므로 설치에 턴을 쓰기보다 공격 우선. 상대가 교체할 것이 뻔한 안전한 턴에만 깔기");
     else if ((v = k.H) !== undefined) u.push("설치: 선봉이나 상대가 교체하는 턴에 " + v + " → 이후 상대가 교체로 들어올 때마다 " + (v === "끈적끈적네트" ? "스피드 1랭크 하락" : v === "독압정" ? "독 상태" : "피해가 쌓임"));
     if ((v = k.T) !== undefined) u.push("트릭룸: " + v + " 후 5턴 동안 느린 동료가 먼저 행동 — 남은 턴을 세며 느린 공격수로 마무리");
     if ((v = k.S) !== undefined) u.push("랭크업: 상대가 교체하거나 약한 공격만 할 수 있을 때 " + v + " → 이후 " + jo(bestAttack(m) || "공격기", "으로/로") + " 연속 처치");
@@ -2835,7 +2841,7 @@ function selfTest() {
       var hz = d.team.filter(function (m) { return Roles.ONCE.has(m.keyMoves.H); }).map(function (m) { return m.keyMoves.H; });
       var HZ = ["스텔스록 설치", "끈적끈적네트 설치"], twice = function (txt) { return HZ.some(function (x) { return txt.split(x).length > 2; }); };
       var roles = d.team.map(function (m) { return Roles.describe(m, Roles.order(d)); });
-      var dupRole = HZ.some(function (x) { return roles.filter(function (r) { return r === x; }).length > 1; }) || twice(d.plan);
+      var dupRole = HZ.some(function (x) { return roles.filter(function (r) { return r === x; }).length > 1; }) || twice(d.plan) || / 설치$/.test(Roles.describe(d.ace, Roles.order(d)));  // 에이스는 설치 요원으로 부르지 않음
       if (hz.length !== new Set(hz).size) {
         dupH++;
         if (dupG++ < 30) { var gt = Explain.deckGuide(d); if (twice(gt.split("[상대별 선출")[0]) || gt.indexOf("먼저 깖") < 0) dupRole = true; }
