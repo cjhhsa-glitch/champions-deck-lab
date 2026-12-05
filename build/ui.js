@@ -1815,7 +1815,7 @@ function BattleTab() {
   this.log = h("div", { class: "cdl-log" });
   var A = this.sides[0], B = this.sides[1];
   this.root = h("div", null, [
-    h("p", { class: "cdl-muted cdl-small", style: "margin-bottom:8px" }, "봇과 파티 배틀을 하면 포켓몬 챔피언스처럼 6마리 중 싱글 3마리(더블 4마리)를 먼저 고르고(봇도 몰래 고름), 빗나감·급소·마비가 확률로 일어납니다. 상대 조작을 봇(하·중·상)으로 두면 내가 기술이나 교체를 고르는 순간 봇도 동시에 고르고, 교체 → 우선도 → 스피드(트릭룸이면 반대) 순서로 진행됩니다. 봇 상은 속도·상성을 따져 변화기와 교체까지 씁니다. 메가스톤을 지닌 포켓몬은 메가진화 전 모습으로 나오고, 기술 위의 💎 메가진화 버튼을 켜고 기술을 고르면 그 턴 처음에 메가진화합니다(한 배틀에 1마리, 봇도 메가진화함). '직접 조작'이면 양쪽을 내가 누릅니다. 기술 버튼을 누르면 그 기술을 써서 실제로 HP를 깎습니다. 양쪽이 한 번씩 행동하면 턴이 끝나고 화상·독·먹다남은음식·모래바람·씨뿌리기와 날씨·필드·벽·순풍의 남은 턴이 처리됩니다(한쪽만 계속 쓰려면 ⏭ 턴 넘기기). 버튼에 마우스를 올리면(휴대폰은 길게 누르면) 상대 HP 바에 깎일 범위가 표시됩니다. 피해는 데미지 계산기와 같은 공식(Lv.50 · 챔피언스 SP)이고 16단계 난수 중 하나를 고릅니다. 포켓몬·세트·도구·성격·SP·랭크·상태는 맨 아래 세팅에서 바꿉니다."),
+    h("details", { class: "cdl-help", style: "margin:0 0 8px" }, [h("summary", null, "ⓘ 배틀 시뮬레이터 사용법"), h("ul", { class: "cdl-help-ul" }, ["🎯 파티 배틀: 6마리 중 싱글 3마리(더블 4마리)를 먼저 고릅니다. 봇도 몰래 고릅니다.", "🤖 상대 조작을 봇(하·중·상)으로 두면 내가 고르는 순간 봇도 동시에 고르고, 교체 → 우선도 → 스피드(트릭룸이면 반대) 순서로 진행됩니다. 봇 상은 속도·상성을 따져 변화기와 교체까지 씁니다. '직접 조작'이면 양쪽을 내가 누릅니다.", "💎 메가스톤을 지닌 포켓몬은 메가진화 전 모습으로 나옵니다. 기술 위 💎 버튼을 켜고 기술을 고르면 그 턴 처음에 메가진화합니다(한 배틀에 1마리, 봇도 함).", "⚔️ 기술 버튼을 누르면 실제로 HP를 깎습니다. 피해는 데미지 계산기와 같은 공식(Lv.50 · 챔피언스 SP)에 16단계 난수 중 하나이고, 빗나감·급소·마비도 확률로 일어납니다.", "⏱ 양쪽이 한 번씩 행동하면 턴이 끝나고 화상·독·먹다남은음식·모래바람·씨뿌리기와 날씨·필드·벽·순풍의 남은 턴이 처리됩니다. 한쪽만 계속 쓰려면 ⏭ 턴 넘기기.", "👆 버튼에 마우스를 올리면(휴대폰은 길게 누르면) 상대 HP 바에 깎일 범위가 보입니다.", "🛠 포켓몬·세트·도구·성격·SP·랭크·상태는 맨 아래 세팅에서 바꿉니다."].map(function (t) { return h("li", null, t); }))]),
     h("div", { class: "cdl-bdeckbar" }, [
       h("button", { class: "cdl-btn small cdl-dice", type: "button", onclick: function () { self.randomTeam(B); } }, "🎲 상대 파티 랜덤"),
       h("button", { class: "cdl-btn small cdl-best", type: "button", onclick: function () { self.randomTeam(B, true); } }, "🏆 상대를 최강 파티로"),
@@ -3965,5 +3965,5 @@ function selfTest() {
   return log.join("\n");
 }
 
-window.CDL = { selfTest: selfTest, TeamKit: TeamKit, Data: Data, Explain: Explain, DamageCalc: DamageCalc, CalcData: CalcData, App: App, sideOf: sideOf, CalcField: CalcField };
+window.CDL = { selfTest: selfTest, TeamKit: TeamKit, Data: Data, Explain: Explain, DamageCalc: DamageCalc, CalcData: CalcData, App: App, sideOf: sideOf, CalcField: CalcField, DeckBuilder: DeckBuilder, TopTeams: TopTeams };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();

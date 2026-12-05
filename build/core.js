@@ -212,6 +212,8 @@ var Roles = {
     return o;
   },
   aceHazard: function (m, ctx) { return !!ctx && ctx.ace === m && m.has("H") && !Roles.hazardBy(m, ctx); },
+  // 처음부터 나가는 포켓몬인지 (싱글 선봉 · 더블 선발 2마리 = 첫 선출 + 에이스)
+  isLead: function (m, ctx) { return !!ctx && (ctx[0] === m || (m.format === "D" && ctx.ace === m)); },
   // 트릭룸은 켠 상태에서 또 쓰면 풀림 → 앞 순서 동료가 이미 맡으면 예비 요원
   roomBy: function (m, ctx) {
     if (!ctx || !m.has("T")) return null;
@@ -260,7 +262,7 @@ var Roles = {
     if (m.has("R") && !m.offensive()) return key("R", "회복") + (key("R", "회복").indexOf("회복") >= 0 ? " 받이" : " 회복 받이");
     if (m.has("S")) return key("S", "랭크업") + " 굳히기";
     if (full && m.has("V")) return key("V", "변화기") + " 견제";
-    if (full && m.item === "기합의띠") return "기합의띠 " + (m.format === "D" ? "선발" : "선봉");
+    if (full && m.item === "기합의띠") return "기합의띠 " + (ctx && !Roles.isLead(m, ctx) ? "한 방 버티기" : m.format === "D" ? "선발" : "선봉");
     if (m.isMega) return ctx && ctx.ace && ctx.ace !== m ? "메가진화 " + (m.offensive() ? "화력" : "받이") : "메가진화 에이스";
     return m.offensive() ? "화력 압박" : "내구 받이";
   }
@@ -608,7 +610,8 @@ var Explain = (function () {
     var ai = abImmune[m.activeAbility()];
     if (ai !== undefined && immune.indexOf(ai) < 0) immune.push(ai);
     var sash = m.item === "기합의띠";
-    if (sash) u.push("투입 타이밍: 교체로 맞으며 들어오면 기합의띠가 깨지므로 " + (immune.length ? "상대의 " + typesKo(immune) + " 기술(무효)을 읽었을 때만 교체 투입하고, 그 외엔 " : "") + "동료가 쓰러진 뒤에 내기");
+    if (sash && Roles.isLead(m, ctx)) u.push("투입 타이밍: " + (m.format === "D" ? "선발" : "선봉") + "으로 처음부터 내기 — 교체로 맞으며 들어오면 기합의띠가 깨지므로 " + (immune.length ? "교체 투입은 상대의 " + typesKo(immune) + " 기술(무효)을 읽었을 때만" : "교체 투입은 피하기"));
+    else if (sash) u.push("투입 타이밍: 교체로 맞으며 들어오면 기합의띠가 깨지므로 " + (immune.length ? "상대의 " + typesKo(immune) + " 기술(무효)을 읽었을 때만 교체 투입하고, 그 외엔 " : "") + "동료가 쓰러진 뒤에 내기");
     else if (immune.length + quarter.length > 0)
       u.push("투입 타이밍: 상대의 " + typesKo(immune.concat(quarter)) + " 기술을 " + (immune.length ? "무효" : "") + (immune.length && quarter.length ? "·" : "") + (quarter.length ? "1/4" : "") + "로 받으므로, 그 기술을 읽고 교체로 넣기");
     else if (half.length) u.push("투입 타이밍: " + typesKo(half) + " 기술을 반감으로 받으며 교체 투입");
@@ -635,13 +638,14 @@ var Explain = (function () {
     if (mode.length) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — " + jo(names(mode), "과/와") + " 함께 쓰는 두 번째 날씨 플랜(" + Roles.weatherKo(m.weather()) + " 모드). 파티의 " + jo(Roles.weatherKo(clash), "과/와") + " 반대라 같이 내면 나중에 발동한 날씨만 남으므로, 상대에 맞춰 한쪽 모드로 선출");
     else if (clash) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 파티의 " + jo(Roles.weatherKo(clash), "과/와") + " 반대라 같이 내면 나중에 발동한 날씨만 남음. " + Roles.weatherKo(clash) + "이 필요한 동안 교체로 들어오면 날씨를 지우니 주의하고, 상대 날씨를 덮어쓸 때 활용");
     else if (m.weather() !== null && ctx && !ctx.some(function (o) { return o.abuses() === m.weather(); }))
-      u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 이 파티엔 " + Roles.weatherKo(m.weather()) + " 수혜 동료가 없어 주로 상대 날씨를 덮어쓰는 용도" + (m.weather() === "sand" ? "(모래바람은 바위·땅·강철이 아닌 상대에게 매 턴 피해)" : ""));
+      u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — " + (selfWeather(m) ? selfWeather(m) + ". 다른 " + Roles.weatherKo(m.weather()) + " 수혜 동료는 없어 상대 날씨 덮어쓰기 겸용" : "이 파티엔 " + Roles.weatherKo(m.weather()) + " 수혜 동료가 없어 주로 상대 날씨를 덮어쓰는 용도") + (m.weather() === "sand" ? "(모래바람은 바위·땅·강철이 아닌 상대에게 매 턴 피해)" : ""));
     else if (m.weather() !== null) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 수혜 동료가 날씨 안에서 활약하도록 먼저 내고, 날씨가 끝나기 전에 교체로 다시 깔 수 있게 남겨두기");
     if (m.abuses() !== null && ctx && !ctx.some(function (o) { return o.weather() === m.abuses(); }))
       u.push("날씨 수혜: " + Roles.weatherKo(m.abuses()) + " 아래에서 " + m.activeAbility() + " 발동 — 이 파티엔 " + jo(Roles.weatherKo(m.abuses()), "을/를") + " 까는 동료가 없어 상대가 깔았을 때만 덤으로 활용");
     else if (m.abuses() !== null) u.push("날씨 수혜: " + Roles.weatherKo(m.abuses()) + " 아래에서 " + m.activeAbility() + " 발동 — 날씨를 까는 동료 뒤에 내기");
     var hz = Roles.hazardBy(m, ctx);
     if ((v = k.H) !== undefined && hz) u.push("설치: " + jo(v, "은/는") + " " + jo(hz.name, "이/가") + " 먼저 깖 — 한 번만 깔리므로 평소엔 공격·교체에 턴을 쓰고, 상대가 치웠거나 " + jo(hz.name, "이/가") + " 못 깔았을 때만 사용");
+    else if ((v = k.H) !== undefined && Roles.aceHazard(m, ctx) && !m.offensive()) u.push("설치: 에이스라 " + jo(v, "은/는") + " 덤 — 받으며 오래 버티는 역할이라, 상대가 교체할 것이 뻔한 안전한 턴에 깔아 두면 버티는 동안 피해가 쌓임");
     else if ((v = k.H) !== undefined && Roles.aceHazard(m, ctx)) u.push("설치: 에이스라 " + jo(v, "은/는") + " 덤 — 늦게 나와 마무리하는 역할이므로 설치에 턴을 쓰기보다 공격 우선. 상대가 교체할 것이 뻔한 안전한 턴에만 깔기");
     else if ((v = k.H) !== undefined) u.push("설치: " + (m.format === "D" ? "선발로 나온 턴" : "선봉") + "이나 상대가 교체하는 턴에 " + v + " → 이후 상대가 교체로 들어올 때마다 " + (v === "끈적끈적네트" ? "스피드 1랭크 하락" : v === "독압정" ? "독 상태" : "피해가 쌓임"));
     var rb = Roles.roomBy(m, ctx);
@@ -653,7 +657,7 @@ var Explain = (function () {
     if ((v = k.V) !== undefined) u.push("견제: 교체로 받으러 오는 상대나 위협적인 에이스에게 " + v);
     if ((v = k.X) !== undefined) u.push("설치기 제거: 상대 설치기가 깔리면 " + jo(v, "으로/로") + " 치우기");
     if (m.format === "D") {
-      if ((v = k.F) !== undefined) u.push("속이기: " + jo(v, "은/는") + " 등장한 첫 턴에만 통함 → 선발로 내서 위험한 상대 하나를 풀죽이고, 그 사이 옆 아군이 순풍·트릭룸·랭크업 또는 집중 공격");
+      if ((v = k.F) !== undefined) u.push("속이기: " + jo(v, "은/는") + " 등장한 첫 턴에만 통함 → " + (!ctx || Roles.isLead(m, ctx) ? "선발로 내서 위험한 상대 하나를 풀죽이고, 그 사이 옆 아군이 순풍·트릭룸·랭크업 또는 집중 공격" : "후발로 나와 처음 행동하는 턴에도 통하므로, 교체나 동료가 쓰러진 뒤 나오자마자 위험한 상대 하나를 풀죽이고 옆 아군이 그 틈에 집중 공격"));
       if ((v = k.Y) !== undefined) u.push("공격 유도: " + jo(v, "으로/로") + " 상대 공격을 자신에게 모아 옆 아군이 안전하게 준비하게 함(같은 턴 상대 범위기는 끌어오지 못함)");
       if ((v = k.Q) !== undefined && Roles.speedClash(m, ctx)) u.push((v === "순풍" ? "순풍" : "스피드 조절") + ": 이 파티는 트릭룸을 쓰므로 트릭룸 중엔 " + jo(v, "을/를") + " 쓰지 않기(" + (v === "순풍" ? "아군이 빨라지면" : "상대가 느려지면") + " 오히려 상대가 먼저 행동). 트릭룸이 끝났거나 못 켰을 때 대신 쓰는 스피드 조절");
       else if ((v = k.Q) !== undefined) u.push(v === "순풍" ? "순풍: 4턴 동안 아군 스피드 2배 — 선발 첫 턴에 쓰고, 남은 턴 수를 세며 공격수를 교대" : "스피드 조절: " + jo(v, "으로/로") + " 상대 스피드를 떨어뜨려 다음 턴부터 아군이 먼저 행동");
@@ -721,6 +725,15 @@ var Explain = (function () {
   }
   function weaks(m) { var w = R18().filter(function (a) { return m.weak[a] > 1; }); return w.length ? typesKo(w) : "없음"; }
   function names(ms) { return ms.map(function (m) { return m.name; }).join(", "); }
+  // 날씨를 까는 포켓몬 자신이 그 날씨로 얻는 것(가진 기술 기준)
+  function selfWeather(m) {
+    var tbl = { snow: [["눈보라", "눈보라가 반드시 맞음"], ["오로라베일", "오로라베일 사용 가능"]], rain: [["번개", "번개가 반드시 맞음"], ["폭풍", "폭풍이 반드시 맞음"]],
+      sun: [["솔라빔", "솔라빔을 모으지 않고 바로 씀"], ["솔라블레이드", "솔라블레이드를 모으지 않고 바로 씀"]] };
+    var out = [];
+    (tbl[m.weather()] || []).forEach(function (x) { if (m.hasMove(x[0])) out.push(x[1]); });
+    if (m.hasMove("웨더볼")) out.push("웨더볼이 날씨 타입·위력 2배");
+    return out.length ? "자신의 " + out.join(" · ") : "";
+  }
   function byName(d, n) { return d.team.filter(function (m) { return m.name === n; })[0]; }
   function threatLines(d, count) {
     var lines = [], pc = d.format === "D" ? 4 : 3;
@@ -808,10 +821,17 @@ var Explain = (function () {
     if (d.type.endsWith("파티") && setters.length) {
       var w = Roles.mainWeather(t, ace);
       setters = setters.filter(function (m) { return m.weather() === w; });
-      sb += jo(names(setters), "으로/로") + " " + jo(Roles.weatherKo(w), "을/를") + " 깔고 " + jo(names(t.filter(function (m) { return m.abuses() === w; })), "이/가") + " 날씨 안에서 스위핑. 날씨는 보통 5턴(전용 바위 8턴)이라 날씨 시동 → 수혜 포켓몬 순서가 중요합니다.";
-    } else if (d.type === "트릭룸")
-      sb += jo(names(t.filter(function (m) { return m.has("T"); })), "으로/로") + " 트릭룸을 켜고, 느린 공격수 " + jo(names(orderBy(t.filter(function (m) { return m.offensive(); }), [[function (m) { return m.final(5); }, false]]).slice(0, 2)), "이/가") + " 5턴 안에 먼저 때립니다.";
-    else if (d.type === "순풍")
+      var wab = t.filter(function (m) { return m.abuses() === w; }), wabOut = wab.filter(function (m) { return ctx.indexOf(m) >= ctx.n; });
+      sb += jo(names(setters), "으로/로") + " " + jo(Roles.weatherKo(w), "을/를") + " 깔고 " + (wab.length
+        ? jo(names(wab), "이/가") + " 날씨 안에서 스위핑. 날씨는 보통 5턴(전용 바위 8턴)이라 날씨 시동 → 수혜 포켓몬 순서가 중요합니다." +
+          (wabOut.length === wab.length ? " 기본 선출은 상대를 모를 때의 균형 위주라 " + jo(names(wab), "이/가") + " 빠져 있으니, 날씨로 밀어붙일 땐 선출을 바꿔 함께 내세요." : "")
+        : "날씨 아래에서 싸웁니다(날씨 수혜 특성 동료는 없음). 날씨는 보통 5턴(전용 바위 8턴).");
+    } else if (d.type === "트릭룸") {
+      var slowAtk = orderBy(t.filter(function (m) { return m.offensive() && m.final(5) <= 90; }), [[function (m) { return m.final(5); }, false]]).slice(0, 2);
+      sb += jo(names(t.filter(function (m) { return m.has("T"); })), "으로/로") + " 트릭룸을 켜고, " + (slowAtk.length
+        ? "느린 공격수 " + jo(names(slowAtk), "이/가") + " 5턴 안에 먼저 때립니다."
+        : "상대의 빠른 파티·순풍을 뒤집습니다. 다만 팀에 아주 느린 공격수(스피드 90 이하)가 없어, 트릭룸 중엔 아군도 느린 쪽부터 행동한다는 점을 계산해 쓰세요.");
+    } else if (d.type === "순풍")
       sb += jo(names(t.filter(function (m) { return m.hasMove("순풍"); })), "으로/로") + " 순풍을 켜고 4턴 동안 아군 스피드 2배 상태에서 공격수가 먼저 두 마리를 압박합니다. 순풍이 끝나는 턴을 세며 다시 켜거나 마무리합니다.";
     else if (d.format === "D")
       sb += "선발 두 마리가 속이기·위협·스피드 조절로 판을 만들고, 에이스가 범위기·집중 공격으로 수를 줄입니다. 상대 두 마리 중 더 위험한 쪽을 함께 때려 먼저 쓰러뜨리는 것이 기본입니다.";

@@ -72,7 +72,7 @@ const notesFilled = [];
   for (const [tab, ko, t] of [[notes.ab, calcAbil, txt['#ABILITYTEXT']], [notes.it, calcItem, txt['#ITEMTEXT']]])
     for (const en in ko) {
       const k = ko[en];
-      if (k && t[en] && !Object.prototype.hasOwnProperty.call(tab, k) && rosterText.includes(k) && !(tab === notes.it && /나이트[XYZ]?$/.test(k))) { tab[k] = '(게임 설명) ' + t[en].replace(/\s+/g, ' ').trim(); notesFilled.push(k); }
+      if (k && t[en] && !Object.prototype.hasOwnProperty.call(tab, k) && rosterText.includes(k) && !(tab === notes.it && /나이트[XYZ]?$/.test(k))) { tab[k] = t[en].replace(/\s+/g, ' ').trim(); notesFilled.push(k); }
     }
 }
 const statKo = { 'HP': 0, 'Attack': 1, 'Defense': 2, 'Sp. Atk': 3, 'Sp. Def': 4, 'Speed': 5 };
