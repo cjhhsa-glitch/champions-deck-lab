@@ -4642,7 +4642,7 @@ function mount() {
   // (테마 CSS가 늦게 적용될 수 있어 페이지 로드 뒤에도 한 번 더)
   // (테마가 글을 늦게 옮기거나 CSS를 늦게 적용할 수 있어 로드 뒤·스크롤할 때도 확인하고, 적용되면 그만)
   // (테마가 글을 감싼 요소를 새로 만들어 바꿔 끼울 수 있어, 표시한 요소가 더 이상 앱을 감싸지 않으면 다시 찾음)
-  var clipEls = [], clipNext = 0, canClip = !!(window.CSS && CSS.supports && CSS.supports("overflow", "clip"));
+  var clipEls = [], clipNext = 0, canClip = !!(window.CSS && window.CSS.supports && window.CSS.supports("overflow", "clip")); // (CSS 는 이 파일의 스타일 문자열 이름이라 window.CSS 로)
   function unclip() {
     if (!canClip || !root.isConnected) return;
     if (clipEls.length && clipEls.every(function (e) { return e.contains(root) && e.hasAttribute("data-cdl-clip"); })) return;
