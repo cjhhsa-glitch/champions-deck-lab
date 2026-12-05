@@ -1333,9 +1333,8 @@ function popPicker(anchor, title, groups, onPick, o) {
   }
   fill();
   document.body.appendChild(panel);
-  function place(first) {
+  function place() {
     var r = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
-    if (first !== true && (r.bottom < 0 || r.top > vh)) { close(); return; }
     var w = Math.min(vw - 16, Math.max(r.width, o.width || 300)), left = Math.max(8, Math.min(r.left, vw - w - 8));
     var below = vh - r.bottom - 10, above = r.top - 10, up = below < 280 && above > below;
     panel.style.width = w + "px"; panel.style.left = left + "px";
@@ -1359,7 +1358,7 @@ function popPicker(anchor, title, groups, onPick, o) {
   anchor.setAttribute("aria-expanded", "true"); anchor.classList.add("open");
   var ar = anchor.getBoundingClientRect();
   if (ar.top < 0 || ar.bottom > window.innerHeight) try { anchor.scrollIntoView({ block: "center" }); } catch (e) { }
-  place(true);
+  place();
   var on = list.querySelector(".cdl-dd-opt.on");
   if (on) list.scrollTop = Math.max(0, on.offsetTop - list.offsetTop - 50);
   if (search && !(window.matchMedia && matchMedia("(pointer:coarse)").matches)) try { search.focus({ preventScroll: true }); } catch (e) { }
