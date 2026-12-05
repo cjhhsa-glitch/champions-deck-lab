@@ -4687,7 +4687,8 @@ function selfTest() {
       prev = d.key; aces.add(d.ace.speciesId);
       // 한 번만 깔리는 설치기(스텔스록 등)를 선출 2마리가 같이 "설치" 역할로 맡으면 안 됨
       var hz = d.team.filter(function (m) { return Roles.ONCE.has(m.keyMoves.H); }).map(function (m) { return m.keyMoves.H; });
-      var HZ = ["스텔스록 설치", "끈적끈적네트 설치"], twice = function (txt) { return HZ.some(function (x) { return txt.split(x).length > 2; }); };
+      // (에이스의 '설치 겸용'은 같은 포켓몬이 소개·역할 줄에 두 번 나오는 것이라 세지 않음)
+      var HZ = ["스텔스록 설치", "끈적끈적네트 설치"], twice = function (txt) { txt = txt.split("설치 겸용").join(""); return HZ.some(function (x) { return txt.split(x).length > 2; }); };
       var roles = d.team.map(function (m) { return Roles.describe(m, Roles.order(d)); });
       var dupRole = HZ.some(function (x) { return roles.filter(function (r) { return r === x; }).length > 1; }) || twice(d.plan) || / 설치$/.test(Roles.describe(d.ace, Roles.order(d)));  // 에이스는 설치 요원으로 부르지 않음
       if (hz.length !== new Set(hz).size) {
