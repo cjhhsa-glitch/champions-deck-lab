@@ -242,7 +242,7 @@ var Roles = {
     function key(tag, fb) { return m.keyMoves[tag] !== undefined ? m.keyMoves[tag] : fb; }
     if (!mode && ctx && ctx.ace === m) {
       var core = Roles.describe(m, ctx, "core"), plain = Roles.describe(m, ctx, "plain");
-      return core === plain ? core : core + "(" + plain + " 겸용)";
+      return core === plain || plain.indexOf("기합의띠") === 0 ? core : core + "(" + plain + " 겸용)";
     }
     var full = mode !== "core";
     if (full && m.weather() !== null && !Roles.weatherClash(m, ctx)) return Roles.weatherKo(m.weather()) + " 깔기";
@@ -257,14 +257,14 @@ var Roles = {
     }
     if (full && m.has("H") && !Roles.hazardBy(m, ctx)) return key("H", "설치기") + " 설치";
     if (full && m.has("T")) return key("T", "트릭룸") + (Roles.roomBy(m, ctx) ? " 예비" : " 시동");
-    if (m.has("S") && m.offensive()) return key("S", "랭크업") + " 후 스위핑";
+    if (m.has("S") && (m.offensive() || !full)) return key("S", "랭크업") + (m.offensive() ? " 후 스위핑" : " 굳히기");  // 에이스는 랭크업이 승리 수단
     if (m.item === "구애스카프") return "구애스카프 선공";
     if (m.item === "구애머리띠" || m.item === "구애안경") return m.item + " 화력";
-    if (m.has("P")) return key("P", "교체기") + " 교체 연결";
-    if (m.has("R") && !m.offensive()) return key("R", "회복") + " 회복 받이";
+    if (full && m.has("P")) return key("P", "교체기") + " 교체 연결";
+    if (m.has("R") && !m.offensive()) return key("R", "회복") + (key("R", "회복").indexOf("회복") >= 0 ? " 받이" : " 회복 받이");
     if (m.has("S")) return key("S", "랭크업") + " 굳히기";
-    if (m.has("V")) return key("V", "변화기") + " 견제";
-    if (m.item === "기합의띠") return "기합의띠 " + (m.format === "D" ? "선발" : "선봉");
+    if (full && m.has("V")) return key("V", "변화기") + " 견제";
+    if (full && m.item === "기합의띠") return "기합의띠 " + (m.format === "D" ? "선발" : "선봉");
     if (m.isMega) return ctx && ctx.ace && ctx.ace !== m ? "메가진화 " + (m.offensive() ? "화력" : "받이") : "메가진화 에이스";
     return m.offensive() ? "화력 압박" : "내구 받이";
   }
@@ -611,7 +611,9 @@ var Explain = (function () {
     var abImmune = { "저수": 2, "건조피부": 2, "마중물": 2, "축전": 3, "피뢰침": 3, "타오르는불꽃": 1, "초식": 4, "흙먹기": 8 };
     var ai = abImmune[m.activeAbility()];
     if (ai !== undefined && immune.indexOf(ai) < 0) immune.push(ai);
-    if (immune.length + quarter.length > 0)
+    var sash = m.item === "기합의띠";
+    if (sash) u.push("투입 타이밍: 교체로 맞으며 들어오면 기합의띠가 깨지므로 " + (immune.length ? "상대의 " + typesKo(immune) + " 기술(무효)을 읽었을 때만 교체 투입하고, 그 외엔 " : "") + "동료가 쓰러진 뒤에 내기");
+    else if (immune.length + quarter.length > 0)
       u.push("투입 타이밍: 상대의 " + typesKo(immune.concat(quarter)) + " 기술을 " + (immune.length ? "무효" : "") + (immune.length && quarter.length ? "·" : "") + (quarter.length ? "1/4" : "") + "로 받으므로, 그 기술을 읽고 교체로 넣기");
     else if (half.length) u.push("투입 타이밍: " + typesKo(half) + " 기술을 반감으로 받으며 교체 투입");
     var it = m.item;
@@ -619,9 +621,11 @@ var Explain = (function () {
     if (m.isMega && megas.length > 1) u.push("메가진화: 팀에 메가스톤이 " + megas.length + "개(" + names(megas) + ")지만 배틀 중 메가진화는 1마리만 — " +
       (ctx.ace === m ? "기본은 이 포켓몬을 메가진화" : ctx.ace && ctx.ace.isMega ? "기본은 에이스 " + jo(ctx.ace.name, "을/를") + " 메가진화하므로, 에이스를 선출하지 않았거나 이미 쓰러졌을 때 메가진화" : "선출한 메가 중 한 마리만 메가진화") + "(등장한 턴에 바로 메가진화)");
     else if (m.isMega) u.push("메가진화: 등장한 턴에 바로 메가진화(그 턴부터 메가 능력치·특성). 팀에서 메가는 이 포켓몬 하나");
+    else if (it === "기합의띠" && ctx && ctx[0] !== m && !(m.format === "D" && ctx.ace === m)) u.push("기합의띠: HP가 가득할 때만 한 방 버팀 → 선봉이 아니므로 동료가 쓰러진 뒤 내서 빠른 상대의 공격을 한 번 버티고 반격. 스텔스록·연속기·날씨 피해를 받으면 띠가 무력해지니 주의".replace("선봉이 아니므로", m.format === "D" ? "후발이므로" : "선봉이 아니므로"));
     else if (it === "기합의띠") u.push("기합의띠: HP가 가득하면 한 방은 버팀 → " + (m.format === "D" ? "선발" : "선봉") + "으로 내서 할 일을 확실히. 스텔스록·연속기·날씨 피해를 받으면 띠가 무력해지니 주의");
     else if (it.indexOf("구애") === 0) u.push(it + ": 처음 고른 기술로 고정 → 대면 상대를 확실히 치는 기술이나 상대 교체를 읽은 기술을 고르고, 불리해지면 교체로 고정을 풂");
     else if (it === "돌격조끼") u.push("돌격조끼: 특수 공격을 받아내며 공격기로 반격(변화기 불가). 특수 공격수 앞에 교체로 넣기 좋음");
+    else if (it === "생명의구슬" && !m.offensive()) u.push("생명의구슬: 공격 위력 1.3배 대신 공격마다 HP가 줄어 받는 역할과는 맞지 않음 — " + (m.has("R") ? jo(m.keyMoves.R, "으로/로") + " HP를 관리하며 " : "") + "꼭 필요한 공격에만 쓰기");
     else if (it === "생명의구슬") u.push("생명의구슬: 공격마다 HP가 줄어 오래 버티기보다 빠르게 치고 빠지는 운용");
     else if (it === "풍선") u.push("풍선: 땅 기술을 노리는 상대 앞에 내서 헛치게 만들기. 어떤 공격이든 맞으면 터짐");
     else if (it === "약점보험") u.push("약점보험: 약점 공격을 한 번 버틸 수 있는 대면에서 일부러 맞고 공격·특공 2랭크 상승 후 역습");
@@ -634,8 +638,12 @@ var Explain = (function () {
     var mode = clash && ctx ? ctx.filter(function (o) { return o !== m && o.abuses() === m.weather(); }) : [];
     if (mode.length) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — " + jo(names(mode), "과/와") + " 함께 쓰는 두 번째 날씨 플랜(" + Roles.weatherKo(m.weather()) + " 모드). 파티의 " + jo(Roles.weatherKo(clash), "과/와") + " 반대라 같이 내면 나중에 발동한 날씨만 남으므로, 상대에 맞춰 한쪽 모드로 선출");
     else if (clash) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 파티의 " + jo(Roles.weatherKo(clash), "과/와") + " 반대라 같이 내면 나중에 발동한 날씨만 남음. " + Roles.weatherKo(clash) + "이 필요한 동안 교체로 들어오면 날씨를 지우니 주의하고, 상대 날씨를 덮어쓸 때 활용");
+    else if (m.weather() !== null && ctx && !ctx.some(function (o) { return o.abuses() === m.weather(); }))
+      u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 이 파티엔 " + Roles.weatherKo(m.weather()) + " 수혜 동료가 없어 주로 상대 날씨를 덮어쓰는 용도" + (m.weather() === "sand" ? "(모래바람은 바위·땅·강철이 아닌 상대에게 매 턴 피해)" : ""));
     else if (m.weather() !== null) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 수혜 동료가 날씨 안에서 활약하도록 먼저 내고, 날씨가 끝나기 전에 교체로 다시 깔 수 있게 남겨두기");
-    if (m.abuses() !== null) u.push("날씨 수혜: " + Roles.weatherKo(m.abuses()) + " 아래에서 " + m.activeAbility() + " 발동 — 날씨를 까는 동료 뒤에 내기");
+    if (m.abuses() !== null && ctx && !ctx.some(function (o) { return o.weather() === m.abuses(); }))
+      u.push("날씨 수혜: " + Roles.weatherKo(m.abuses()) + " 아래에서 " + m.activeAbility() + " 발동 — 이 파티엔 " + jo(Roles.weatherKo(m.abuses()), "을/를") + " 까는 동료가 없어 상대가 깔았을 때만 덤으로 활용");
+    else if (m.abuses() !== null) u.push("날씨 수혜: " + Roles.weatherKo(m.abuses()) + " 아래에서 " + m.activeAbility() + " 발동 — 날씨를 까는 동료 뒤에 내기");
     var hz = Roles.hazardBy(m, ctx);
     if ((v = k.H) !== undefined && hz) u.push("설치: " + jo(v, "은/는") + " " + jo(hz.name, "이/가") + " 먼저 깖 — 한 번만 깔리므로 평소엔 공격·교체에 턴을 쓰고, 상대가 치웠거나 " + jo(hz.name, "이/가") + " 못 깔았을 때만 사용");
     else if ((v = k.H) !== undefined && Roles.aceHazard(m, ctx)) u.push("설치: 에이스라 " + jo(v, "은/는") + " 덤 — 늦게 나와 마무리하는 역할이므로 설치에 턴을 쓰기보다 공격 우선. 상대가 교체할 것이 뻔한 안전한 턴에만 깔기");
@@ -749,13 +757,17 @@ var Explain = (function () {
     var tagged = function (f) { return t.filter(function (m) { return f(m).length > 0; }).map(function (m) { return m.name + "(" + f(m) + ")"; }).join(", "); };
     var first = function (arr, f, desc) { return orderBy(arr, [[f, desc]])[0]; };
     var bulkP = first(t, phys, true);
-    var physTag = tagged(function (m) { return why(m, ["도깨비불", "힘흡수", "애교부리기", "깃털댄스", "리플렉터"], ["위협", "퍼코트", "파동의방호"], ["울퉁불퉁멧"]); });
-    lines.push("◇ 물리 공격수가 많은 상대: " + (physTag.length ? "견제 " + physTag + " + " : "") + "물리 내구 1위 " + bulkP.name + "(HP " + bulkP.final(0) + "·방어 " + bulkP.final(2) + ") 선출");
+    // 견제 목록과 내구 1위가 같은 포켓몬이면 한 번만 적음
+    var tagNot = function (f, ex) { return t.filter(function (m) { return m !== ex && f(m).length > 0; }).map(function (m) { return m.name + "(" + f(m) + ")"; }).join(", "); };
+    var pf = function (m) { return why(m, ["도깨비불", "힘흡수", "애교부리기", "깃털댄스", "리플렉터"], ["위협", "퍼코트", "파동의방호"], ["울퉁불퉁멧"]); };
+    var physTag = tagNot(pf, bulkP), pOwn = pf(bulkP);
+    lines.push("◇ 물리 공격수가 많은 상대: " + (physTag.length ? "견제 " + physTag + " + " : "") + "물리 내구 1위 " + bulkP.name + "(" + (pOwn ? pOwn + " · " : "") + "HP " + bulkP.final(0) + "·방어 " + bulkP.final(2) + ") 선출");
     var bulkS = first(t, spec, true);
-    var specTag = tagged(function (m) { return why(m, ["명상", "바크아웃", "빛의장막", "망각술"], none, ["돌격조끼"]); });
-    lines.push("◇ 특수 공격수가 많은 상대: " + (specTag.length ? "견제 " + specTag + " + " : "") + "특수 내구 1위 " + bulkS.name + "(HP " + bulkS.final(0) + "·특방 " + bulkS.final(4) + ") 선출");
+    var sf = function (m) { return why(m, ["명상", "바크아웃", "빛의장막", "망각술"], none, ["돌격조끼"]); };
+    var specTag = tagNot(sf, bulkS), sOwn = sf(bulkS);
+    lines.push("◇ 특수 공격수가 많은 상대: " + (specTag.length ? "견제 " + specTag + " + " : "") + "특수 내구 1위 " + bulkS.name + "(" + (sOwn ? sOwn + " · " : "") + "HP " + bulkS.final(0) + "·특방 " + bulkS.final(4) + ") 선출");
     var setupTag = tagged(function (m) { return why(m, ["흑안개", "앙코르", "울부짖기", "드래곤테일", "도발", "하품"], ["천진"], ["레드카드"]); });
-    var prioTag = tagged(function (m) { return dmgIdx(m).filter(function (j) { return m.infos[j].prio > 0; }).map(function (j) { return m.moves[j]; }).join("·"); });
+    var prioTag = tagged(function (m) { return dmgIdx(m).filter(function (j) { return m.infos[j].prio > 0 && m.moves[j] !== "속이기" && m.moves[j] !== "만나자마자"; }).map(function (j) { return m.moves[j]; }).join("·"); });  // 첫 턴 전용 기술 제외
     var setupParts = [];
     if (setupTag.length) setupParts.push("저지·강제 교체 " + setupTag);
     if (prioTag.length) setupParts.push("선공기로 마무리 " + prioTag);
@@ -769,7 +781,8 @@ var Explain = (function () {
     if (!trParts.length) trParts.push("시동 저지 수단 없음");
     var offs = t.filter(function (m) { return m.offensive(); });
     var slowHit = offs.length ? first(offs, function (m) { return m.final(5); }, false) : first(t, function (m) { return m.final(5); }, false);
-    trParts.push("트릭룸 중엔 팀에서 가장 느린 공격수 " + jo(slowHit.name + "(" + slowHit.final(5) + ")", "이/가") + " 유리, 5턴을 교체·방어로 흘려보내기");
+    if (slowHit.final(5) <= 90) trParts.push("트릭룸 중엔 팀에서 가장 느린 공격수 " + jo(slowHit.name + "(" + slowHit.final(5) + ")", "이/가") + " 유리, 5턴을 교체·방어로 흘려보내기");
+    else trParts.push("느린 공격수가 없어(가장 느린 " + slowHit.name + " " + slowHit.final(5) + ") 트릭룸 5턴은 교체·방어로 흘려보내기");
     lines.push("◇ 트릭룸 파티: " + trParts.join(" / "));
     var setters = t.filter(function (m) { return m.weather() !== null; });
     var fireR = t.filter(function (m) { return m.weak[1] < 1; }), waterR = t.filter(function (m) { return m.weak[2] < 1; });
@@ -777,7 +790,7 @@ var Explain = (function () {
       " / 쾌청 상대엔 불꽃 반감 " + (fireR.length ? names(fireR) : "없음") + " / 비 상대엔 물 반감 " + (waterR.length ? names(waterR) : "없음"));
     var hazTag = tagged(function (m) { return why(m, ["고속스핀", "안개제거", "정리정돈", "도발", "코트체인지"], ["매직미러"], none); });
     var breakTag = tagged(function (m) { return why(m, ["맹독", "소금절이", "칼춤", "용의춤", "나쁜음모", "명상", "벌크업", "나비춤", "껍질깨기"], none, ["구애머리띠", "구애안경"]); });
-    lines.push("◇ 설치기·회복으로 버티는 장기전: " + (hazTag.length ? "설치기 대처 " + hazTag : "설치기 대처 수단 없음(기합의띠는 설치기에 깨지기 쉬움)") +
+    lines.push("◇ 설치기·회복으로 버티는 장기전: " + (hazTag.length ? "설치기 대처 " + hazTag : "설치기 대처 수단 없음" + (t.some(function (m) { return m.item === "기합의띠"; }) ? "(기합의띠는 설치기에 깨지기 쉬움)" : "")) +
       " / " + (breakTag.length ? "받이 공략 " + breakTag : "받이를 뚫을 수단이 부족 — 화력 높은 포켓몬 위주 선출"));
     var fastTag = tagged(function (m) { return why(m, none, ["멀티스케일", "탈", "옹골참"], ["구애스카프", "기합의띠"]); });
     var fastest = first(t, function (m) { return m.final(5); }, true);
@@ -822,7 +835,7 @@ var Explain = (function () {
       sb += "  후발 " + b2.name + ": " + Roles.describe(b2, ctx) + " — 선발이 쓰러지거나 교체가 필요할 때 투입\n\n";
     } else {
       sb += "  선봉 " + lead.name + ": " + Roles.describe(lead, ctx) + " — 첫 턴부터 할 일이 분명해 먼저 냄\n";
-      sb += "  에이스 " + ace.name + ": " + Roles.describe(ace, ctx) + " — 상대 받이를 먼저 소모시킨 뒤 꺼내 마무리\n";
+      sb += "  에이스 " + ace.name + ": " + Roles.describe(ace, ctx) + (ace.offensive() || dmgIdx(ace).length >= 3 ? " — 상대 받이를 먼저 소모시킨 뒤 꺼내 마무리" : " — 상대 공격을 받아내며 오래 버티는 파티의 축") + "\n";
       var cover = R18().filter(function (a) { return ace.weak[a] > 1 && sup.weak[a] < 1; });
       sb += "  보조 " + sup.name + ": " + Roles.describe(sup, ctx) + (cover.length ? " — 에이스의 약점 " + typesKo(cover) + " 공격을 대신 받음" : " — 에이스와 함께 쓰인 데이터가 많은 동료") + "\n\n";
     }
@@ -3057,6 +3070,19 @@ function selfTest() {
     if (/ 설치$|^(쾌청|비|모래바람|설경) 깔기$|견제$|조절$/.test(Roles.describe(d.ace, ctx)) && Roles.describe(d.ace, ctx).indexOf("겸용") < 0 && Roles.describe(d.ace, ctx, "core") !== Roles.describe(d.ace, ctx, "plain")) why.push("에이스를 보조 역할로");
     if (why.length) { gN++; if (gN <= 3) bad("가이드: " + d.title + " — " + why.join(", ")); }
   });
+  var sDecks = (function () { var b = new DeckBuilder("S"), a = []; for (var i = 0; i < 60; i++) a.push(b.next()); for (var j = 0; j < 30; j++) a.push(TopTeams.next("S")); return a; })(), sN = 0;
+  sDecks.forEach(function (d) {
+    var ctx = Roles.order(d), g = Explain.deckGuide(d), why = [], ar = Roles.describe(d.ace, ctx);
+    if (/^(기합의띠|\S+ 교체 연결|\S+ 견제)/.test(ar)) why.push("에이스 역할 " + ar);
+    d.team.forEach(function (m) { if (m.item === "기합의띠" && Explain.usage(m, ctx)[0].indexOf("기합의띠가 깨지므로") < 0) why.push(m.name + " 기합의띠인데 교체 투입 안내"); });
+    if (/(마무리|선공기)[^\n]*(속이기|만나자마자)/.test(g)) why.push("속이기를 마무리로");
+    if (g.indexOf("회복 회복") >= 0) why.push("'회복 회복'");
+    if (g.indexOf("날씨를 까는 동료 뒤에 내기") >= 0 && !d.team.some(function (m) { return m.weather() !== null && d.team.some(function (o) { return o.abuses() === m.weather(); }); })) why.push("날씨 동료 없는데 '동료 뒤에'");
+    var sl = /가장 느린 공격수 \S+(?: \([^)]*\))?\((\d+)\)/.exec(g); if (sl && +sl[1] > 90) why.push("느리지 않은 트릭룸 요원 " + sl[1]);
+    var bp = /견제 ([^\n+]*) \+ 물리 내구 1위 ([^(]+)\(/.exec(g); if (bp && bp[1].indexOf(bp[2].trim() + "(") >= 0) why.push("견제·내구 1위 중복");
+    if (why.length) { sN++; if (sN <= 3) bad("싱글 가이드: " + d.title + " — " + why.join(", ")); }
+  });
+  if (!sN) log.push("ok   싱글 운영 가이드 " + sDecks.length + "개(랜덤 60 + 최강 30) 에이스 역할·기합의띠 투입·날씨 동료·선공기·트릭룸 요원·중복 표기 정상");
   if (fail === gb) log.push("ok   더블 운영 가이드 " + gDecks.length + "개(대회 " + tops.length + " + 랜덤 60) 메가진화 날씨·메가 여러 개·트릭룸 예비·트릭룸 중 스피드 조절·반대 날씨·첫 턴 기술·에이스 역할 정상");
   // 배틀 시뮬레이터: 최저 난수로 쓰면 계산기 최저 피해만큼 정확히 줄어드는지, 변화기·초기화·자리 바꾸기
   var bbefore = fail, acts = 0;
