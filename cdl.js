@@ -4639,12 +4639,17 @@ function mount() {
   ])]));
   clear(host).appendChild(root);
   // 블로그 테마의 overflow:hidden 은 탭 고정(sticky)을 막음 → 똑같이 잘라 주는 clip 으로 (스크롤 영역을 만들지 않음)
-  if (window.CSS && CSS.supports && CSS.supports("overflow", "clip")) {
+  // (테마 CSS가 늦게 적용될 수 있어 페이지 로드 뒤에도 한 번 더)
+  function unclip() {
+    if (!(window.CSS && CSS.supports && CSS.supports("overflow", "clip"))) return;
     for (var an = host.parentElement; an && an !== document.body && an !== document.documentElement; an = an.parentElement) {
       var cs = getComputedStyle(an);
       if (cs.overflowY === "hidden" && cs.overflowX === "hidden") an.style.overflow = "clip";
     }
   }
+  unclip();
+  if (document.readyState !== "complete") window.addEventListener("load", unclip);
+  setTimeout(unclip, 1500);
   App.show("deck");
 }
 
