@@ -2196,9 +2196,9 @@ var BS_SELF = { "칼춤": { 1: 2 }, "나쁜음모": { 3: 2 }, "용의춤": { 1: 
   "철벽": { 2: 2 }, "코스믹파워": { 2: 1, 4: 1 }, "나비춤": { 3: 1, 4: 1, 5: 1 }, "코튼가드": { 2: 3 }, "녹기": { 2: 2 }, "비축하기": { 2: 1, 4: 1 }, "똬리틀기": { 1: 1, 2: 1 },
   "망각술": { 4: 2 }, "배수의진": { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, "고속이동": { 5: 2 } };
 var BS_FOE = { "금속음": { 4: -2 }, "싫은소리": { 2: -2 }, "애교부리기": { 1: -2 }, "깃털댄스": { 1: -2 }, "막말내뱉기": { 1: -1, 3: -1 }, "실뿜기": { 5: -2 }, "눈물그렁그렁": { 1: -1, 3: -1 }, "뽐내기": { 1: 2 } };
-var BS_HEAL = { "날개쉬기": 0.5, "HP회복": 0.5, "게으름피우기": 0.5, "우유마시기": 0.5, "알낳기": 0.5, "회생의기도": 0.25, "광합성": -1, "달빛": -1, "아침햇살": -1 };
+var BS_HEAL = { "날개쉬기": 0.5, "HP회복": 0.5, "게으름피우기": 0.5, "우유마시기": 0.5, "알낳기": 0.5, "회생의기도": 0.25, "생명의물방울": 0.25, "광합성": -1, "달빛": -1, "아침햇살": -1 };
 var BS_AIL = { "도깨비불": ["brn", [1]], "전기자석파": ["par", [3, 8]], "맹독": ["tox", [7, 16]], "독가루": ["psn", [7, 16, 4]], "수면가루": ["slp", [4]], "버섯포자": ["slp", [4]],
-  "최면술": ["slp", []], "저리가루": ["par", [4, 3]], "독실": ["psn", [7, 16]] };
+  "최면술": ["slp", []], "저리가루": ["par", [4, 3]], "독실": ["psn", [7, 16]], "뱀눈초리": ["par", [3]] };
 var BS_WALL = { "리플렉터": ["reflect", "리플렉터 (물리 피해 감소)"], "빛의장막": ["light", "빛의장막 (특수 피해 감소)"], "오로라베일": ["aurora", "오로라베일 (물리·특수 피해 감소)"] };
 var BS_WEATHER = { "비바라기": "rain", "쾌청": "sun", "모래바람": "sand", "설경": "snow" };
 var BS_TERRAIN = { "일렉트릭필드": "electric", "그래스필드": "grassy", "사이코필드": "psychic", "미스트필드": "misty" };
@@ -2211,6 +2211,22 @@ var BS_AFTER = { dracometeor: { 3: -2 }, overheat: { 3: -2 }, leafstorm: { 3: -2
   closecombat: { 2: -1, 4: -1 }, headlongrush: { 2: -1, 4: -1 }, armorcannon: { 2: -1, 4: -1 }, superpower: { 1: -1, 2: -1 }, hammerarm: { 5: -1 }, icehammer: { 5: -1 },
   vcreate: { 2: -1, 4: -1, 5: -1 }, spinout: { 5: -2 }, flamecharge: { 5: 1 }, aquastep: { 5: 1 }, trailblaze: { 5: 1 }, rapidspin: { 5: 1 }, esperwing: { 5: 1 },
   poweruppunch: { 1: 1 }, torchsong: { 3: 1 }, scaleshot: { 2: -1, 5: 1 } };
+// 턴 처리: 변화기 명중률 / 상태 이상 면역 / 등장 특성 / 지속 턴
+var BS_ACC = { "최면술": 60, "도깨비불": 85, "전기자석파": 90, "맹독": 90, "수면가루": 75, "독가루": 75, "저리가루": 75, "씨뿌리기": 90 };
+var BS_POWDER = ["수면가루", "버섯포자", "독가루", "저리가루"];
+var ST_IMM_AB = { slp: ["insomnia", "vitalspirit", "sweetveil"], par: ["limber"], brn: ["waterveil", "waterbubble", "thermalexchange"], psn: ["immunity", "pastelveil"], tox: ["immunity", "pastelveil"] };
+var ST_IMM_TYPE = { brn: [1], par: [3], psn: [7, 16], tox: [7, 16], slp: [] };
+var BS_DOUBLES = ["도우미", "분노가루", "날따름", "동료만들기", "데코레이션", "지휘", "사이드체인지", "당신먼저", "치유파동"];
+var BS_HAZARD = ["스텔스록", "압정뿌리기", "독압정", "끈적끈적네트"];
+var BS_PIVOT = { uturn: 1, voltswitch: 1, flipturn: 1 };
+var BS_SELFKO = { explosion: 1, selfdestruct: 1, mistyexplosion: 1 };
+var WEATHER_ABIL = { drought: "sun", drizzle: "rain", sandstream: "sand", snowwarning: "snow" };
+var TERRAIN_ABIL = { electricsurge: "electric", grassysurge: "grassy", psychicsurge: "psychic", mistysurge: "misty" };
+var WEATHER_ROCK = { sun: "heatrock", rain: "damprock", sand: "smoothrock", snow: "icyrock" };
+var WEATHER_END = { sun: "햇살이 약해졌다!", rain: "비가 그쳤다!", sand: "모래바람이 가라앉았다!", snow: "눈이 그쳤다!" };
+var NO_INTIM = ["innerfocus", "oblivious", "owntempo", "scrappy", "clearbody", "whitesmoke", "fullmetalbody", "hypercutter", "mirrorarmor"];
+var NO_DROP = ["clearbody", "whitesmoke", "fullmetalbody", "mirrorarmor"];
+var WALL_KO = { reflect: "리플렉터", light: "빛의장막", aurora: "오로라베일" };
 var bsMoveType = null;
 function statusMoveType(ko) {
   if (!bsMoveType) {
@@ -2225,15 +2241,29 @@ function describeStatusMove(ko) {
   if (BS_FOE[ko]) return "상대 " + p(BS_FOE[ko]);
   if (ko in BS_HEAL) return BS_HEAL[ko] < 0 ? "HP 회복 (날씨에 따라 1/4~2/3)" : "HP " + Math.round(BS_HEAL[ko] * 100) + "% 회복";
   if (BS_AIL[ko]) return "상대를 " + ST_CHIP[BS_AIL[ko][0]][0] + " 상태로" + (ko === "독실" ? " · 스피드-1" : "");
-  if (BS_WALL[ko]) return "자기 쪽에 " + BS_WALL[ko][1];
-  if (BS_WEATHER[ko]) return "날씨를 " + WEATHER_KO[BS_WEATHER[ko]] + "(으)로";
-  if (BS_TERRAIN[ko]) return "필드를 " + TERRAIN_KO[BS_TERRAIN[ko]] + "(으)로";
-  if (BS_PROTECT.indexOf(ko) >= 0) return ko === "와이드가드" ? "상대 범위기를 막음" : "다음 공격을 막음";
-  var etc = { "잠자기": "HP 전부 회복 + 잠듦", "트릭룸": "느린 쪽이 먼저 (켜기/끄기)", "순풍": "자기 쪽 스피드 2배", "흑안개": "양쪽 랭크 초기화", "아픔나누기": "두 마리 HP를 평균으로",
-    "힘흡수": "상대 공격 실수치만큼 회복 · 상대 공격-1", "버티기": "다음 공격을 HP 1로 버팀" };
+  if (BS_WALL[ko]) return "자기 쪽에 " + BS_WALL[ko][1] + " · 5턴";
+  if (BS_WEATHER[ko]) return "날씨를 " + WEATHER_KO[BS_WEATHER[ko]] + "(으)로 · 5턴";
+  if (BS_TERRAIN[ko]) return "필드를 " + TERRAIN_KO[BS_TERRAIN[ko]] + "(으)로 · 5턴";
+  if (BS_PROTECT.indexOf(ko) >= 0) return ko === "와이드가드" ? "이번 턴 상대 범위기를 막음" : "이번 턴 공격을 막음 · 연속으로 쓰면 실패하기 쉬움";
+  if (BS_DOUBLES.indexOf(ko) >= 0) return "더블에서 같은 편을 돕는 기술 (1:1에서는 효과 없음)";
+  var etc = { "잠자기": "HP 전부 회복 + 2턴 잠듦", "트릭룸": "느린 쪽이 먼저 · 5턴 (켜져 있으면 끔)", "순풍": "자기 쪽 스피드 2배 · 4턴", "흑안개": "양쪽 랭크 초기화", "아픔나누기": "두 마리 HP를 평균으로",
+    "힘흡수": "상대 공격 실수치만큼 회복 · 상대 공격-1", "버티기": "이번 턴 공격을 HP 1로 버팀",
+    "하품": "다음 턴이 끝날 때 상대가 잠듦", "씨뿌리기": "매 턴 끝에 상대 HP 1/8을 빼앗음", "도발": "3턴 동안 상대가 변화 기술을 못 씀", "앙코르": "3턴 동안 상대가 마지막 기술만 씀",
+    "트릭": "서로 도구 바꾸기", "울부짖기": "상대를 강제로 교체 (파티 배틀)", "추억의선물": "자신은 쓰러지고 상대 공격·특공-2", "치유소원": "자신은 쓰러지고 다음 포켓몬을 완전 회복",
+    "길동무": "다음 행동 전에 쓰러지면 상대도 쓰러짐", "멸망의노래": "3턴 뒤 양쪽 모두 쓰러짐 (교체하면 풀림)", "저주": "고스트: HP 절반으로 상대를 저주 / 그 외: 공격·방어+1 스피드-1",
+    "희망사항": "다음 턴 끝에 HP 절반 회복", "대타출동": "HP 1/4로 대타를 만듦", "꼬리자르기": "HP 절반으로 대타를 남기고 교체", "배턴터치": "랭크·대타를 넘기고 교체",
+    "썰렁개그": "설경으로 바꾸고 교체", "소울비트": "HP 1/3을 깎고 모든 능력+1", "정리정돈": "공격·스피드+1 · 깔린 함정과 대타 제거", "자기암시": "상대 랭크 변화를 복사", "뒤집어엎기": "상대 랭크 변화를 반대로",
+    "스텔스록": "상대 쪽에 바위 (교체해 들어올 때 상성만큼 피해)", "압정뿌리기": "상대 쪽에 압정 (들어올 때 피해 · 3겹까지)", "독압정": "상대 쪽에 독압정 (들어올 때 독 · 2겹이면 맹독)", "끈적끈적네트": "상대 쪽에 네트 (들어올 때 스피드-1)" };
   return etc[ko] || "효과는 계산하지 않음";
 }
 
+// 한쪽 진영 상태(함정·소원·순풍·벽 남은 턴) / 나와 있는 포켓몬의 일시 상태(교체하면 사라짐)
+function newFx() { return { rocks: false, spikes: 0, tspikes: 0, web: false, wish: null, healWish: false, tw: 0, walls: { reflect: 0, light: 0, aurora: 0 } }; }
+var BS_VOL = ["protect", "protN", "endure", "lock", "enc", "taunt", "flinch", "yawn", "seed", "sub", "perish", "curse", "toxN", "out", "lastK", "lastKo", "dbond", "pivot"];
+function clearVol(S) {
+  S.protect = ""; S.protN = 0; S.endure = false; S.lock = -1; S.enc = null; S.taunt = 0; S.flinch = false; S.yawn = 0; S.seed = false; S.sub = 0;
+  S.perish = 0; S.curse = false; S.toxN = 0; S.out = 0; S.lastK = -1; S.lastKo = ""; S.dbond = false; S.pivot = null;
+}
 function BattleTab() {
   var self = this;
   this.ready = false; this.busy = false;
@@ -2242,7 +2272,8 @@ function BattleTab() {
   this.tags = stage.appendChild(h("div", { class: "cdl-btags" }));
   this.msg = h("div", { class: "cdl-msgbox" });
   function makeSide(i) {
-    var S = { i: i, hp: 0, max: 0, form: null, setIdx: -1, lastPct: 100, protect: "", endure: false, disguise: false, lostItem: null };
+    var S = { i: i, hp: 0, max: 0, form: null, setIdx: -1, lastPct: 100, disguise: false, lostItem: null, sleepN: null, fx: newFx() };
+    clearVol(S);
     S.panel = new SidePanel(i === 0 ? "내 포켓몬 세팅" : "상대 포켓몬 세팅", false, function () { self.onPanel(S); });
     S.moveSels = [];
     var mrow = h("div", { class: "cdl-inl cdl-mvsel" });
@@ -2276,11 +2307,12 @@ function BattleTab() {
   this.rollSel = sel([["난수 무작위", "rand"], ["최저 난수", "min"], ["최고 난수", "max"]]);
   this.critChk = chk(false); this.accChk = chk(false); this.spreadChk = chk(true); this.trChk = chk(false);
   this.twChk = [chk(false), chk(false)];
+  this.turn = 1; this.acted = [false, false]; this.tm = { w: null, t: null, tr: 0 };
   this.speedLine = h("div", { class: "cdl-bspeed" });
   this.log = h("div", { class: "cdl-log" });
   var A = this.sides[0], B = this.sides[1];
   this.root = h("div", null, [
-    h("p", { class: "cdl-muted cdl-small", style: "margin-bottom:8px" }, "기술 버튼을 누르면 그 기술을 써서 실제로 HP를 깎습니다. 버튼에 마우스를 올리면(휴대폰은 길게 누르면) 상대 HP 바에 깎일 범위가 표시됩니다. 피해는 데미지 계산기와 같은 공식(Lv.50 · 챔피언스 SP)이고 16단계 난수 중 하나를 고릅니다. 포켓몬·세트·도구·성격·SP·랭크·상태는 맨 아래 세팅에서 바꿉니다."),
+    h("p", { class: "cdl-muted cdl-small", style: "margin-bottom:8px" }, "기술 버튼을 누르면 그 기술을 써서 실제로 HP를 깎습니다. 양쪽이 한 번씩 행동하면 턴이 끝나고 화상·독·먹다남은음식·모래바람·씨뿌리기와 날씨·필드·벽·순풍의 남은 턴이 처리됩니다(한쪽만 계속 쓰려면 ⏭ 턴 넘기기). 버튼에 마우스를 올리면(휴대폰은 길게 누르면) 상대 HP 바에 깎일 범위가 표시됩니다. 피해는 데미지 계산기와 같은 공식(Lv.50 · 챔피언스 SP)이고 16단계 난수 중 하나를 고릅니다. 포켓몬·세트·도구·성격·SP·랭크·상태는 맨 아래 세팅에서 바꿉니다."),
     h("div", { class: "cdl-bdeckbar" }, [
       h("button", { class: "cdl-btn small cdl-dice", type: "button", onclick: function () { self.randomTeam(B); } }, "🎲 상대 파티 랜덤"),
       h("button", { class: "cdl-btn small cdl-best", type: "button", onclick: function () { self.randomTeam(B, true); } }, "🏆 상대를 최강 파티로"),
@@ -2294,8 +2326,9 @@ function BattleTab() {
     this.speedLine,
     h("div", { class: "cdl-field cdl-inl" }, [
       h("label", null, ["배틀 ", this.fmtSel]), h("label", null, ["날씨 ", this.weatherSel]), h("label", null, ["필드 ", this.terrainSel]), h("label", null, ["피해 ", this.rollSel]),
-      h("label", null, [this.critChk, "급소"]), h("label", null, [this.accChk, "명중 판정(빗나감)"]), h("label", null, [this.trChk, "트릭룸"]),
+      h("label", null, [this.critChk, "급소"]), h("label", null, [this.accChk, "확률 판정(빗나감·마비·잠듦 턴)"]), h("label", null, [this.trChk, "트릭룸"]),
       h("label", null, [this.twChk[0], "내 순풍"]), h("label", null, [this.twChk[1], "상대 순풍"]), h("label", null, [this.spreadChk, "범위기 대상 2마리(더블)"]),
+      h("button", { class: "cdl-btn small", type: "button", onclick: function () { self.skipTurn(); } }, "⏭ 턴 넘기기"),
       h("button", { class: "cdl-btn green small", onclick: function () { self.reset(); } }, "HP·상태 초기화"),
       h("button", { class: "cdl-btn ghost small", onclick: function () { self.swap(); } }, "자리 바꾸기")
     ]),
@@ -2339,7 +2372,7 @@ BattleTab.prototype.initSide = function (S, kos) {
   S.setIdx = si;
   S.max = S.panel.toSide().maxHp(); S.lastPct = clampInt(S.panel.hpIn, 1, 100, 100);
   S.hp = S.lastPct >= 100 ? S.max : Math.max(1, Math.floor(S.max * S.lastPct / 100));
-  S.protect = ""; S.endure = false; S.disguise = false; S.lostItem = null;
+  clearVol(S); S.disguise = false; S.lostItem = null; S.sleepN = null;
 };
 BattleTab.prototype.onPanel = function (S) {
   if (!this.ready) return;
@@ -2388,9 +2421,13 @@ BattleTab.prototype.open = function (a, d, fmt) {
     self.initSide(S, m.moves);
     S.team = [{ m: m, snap: null, pick: false }]; S.active = 0; S.deck = null;
   });
+  this.freshBattle();
   this.ready = true;
   clear(this.log);
-  this.say(["배틀 시작! 상대 " + this.sides[1].form.name + " vs " + this.sides[0].form.name + " — 기술을 골라 주세요."]);
+  var msgs = ["배틀 시작! 상대 " + this.sides[1].form.name + " vs " + this.sides[0].form.name + " — 기술을 골라 주세요."];
+  this.enterBoth(msgs);
+  this.say(msgs);
+  this.sides.forEach(function (X) { self.syncHp(X); });
   this.render();
 };
 // 데미지 계산기의 현재 설정을 그대로 가져옴
@@ -2408,6 +2445,7 @@ BattleTab.prototype.openFrom = function (c) {
     self.initSide(S, null);
     S.team = [{ m: null, snap: null, pick: false }]; S.active = 0; S.deck = null;
   });
+  this.freshBattle();
   var mv = c.atk.selectedMove(), A = this.sides[0];
   if (mv && !A.moveSels.some(function (s) { return s.value === "m:" + mv.idx; })) {
     var slot = A.moveSels.filter(function (s) { return !s.value; })[0] || A.moveSels[3];
@@ -2420,9 +2458,10 @@ BattleTab.prototype.openFrom = function (c) {
 };
 BattleTab.prototype.reset = function () {
   var self = this;
+  if (this.busy) return;
   this.sides.forEach(function (S) {
-    if (S.lostItem) { selectValue(S.panel.itemSel, S.lostItem); S.lostItem = null; }
-    S.hp = S.max; S.protect = ""; S.endure = false; S.disguise = false;
+    if (S.lostItem != null) { if (!selectValue(S.panel.itemSel, S.lostItem)) S.panel.itemSel.selectedIndex = 0; S.lostItem = null; S.panel.updateItemPic(); }
+    S.hp = S.max; clearVol(S); S.disguise = false; S.sleepN = null;
     S.panel.statusSel.selectedIndex = 0;
     for (var i = 1; i < 6; i++) S.panel.boostIn[i].value = 0;
     S.panel.reflect.checked = S.panel.light.checked = S.panel.aurora.checked = false;
@@ -2430,18 +2469,24 @@ BattleTab.prototype.reset = function () {
     self.syncHp(S);
     S.team.forEach(function (mem, k) { // 벤치 포켓몬도 HP·상태·도구 되돌림
       var o = mem.snap; if (!o || k === S.active) return;
-      o.hp = o.max; o.side.status = ""; o.protect = ""; o.endure = false; o.disguise = false;
-      if (o.lostItem) { o.side.item = o.lostItem; o.lostItem = null; }
+      o.hp = o.max; o.side.status = ""; o.disguise = false; o.sleepN = null;
+      if (o.lostItem != null) { o.side.item = o.lostItem; o.lostItem = null; }
     });
   });
   this.trChk.checked = false;
-  this.say(["HP·상태·랭크·벽·순풍을 처음으로 되돌렸습니다." + (this.sides.some(function (S) { return S.team.length > 1; }) ? " (파티 전원)" : "")]);
+  if (this.tm.w && this.weatherSel.value === this.tm.w.v) this.weatherSel.value = "";
+  if (this.tm.t && this.terrainSel.value === this.tm.t.v) this.terrainSel.value = "";
+  this.freshBattle();
+  var msgs = ["HP·상태·랭크·벽·순풍·함정·턴을 처음으로 되돌렸습니다." + (this.sides.some(function (S) { return S.team.length > 1; }) ? " (파티 전원)" : "")];
+  this.enterBoth(msgs);
+  this.say(msgs);
+  this.sides.forEach(function (X) { self.syncHp(X); });
   this.render();
 };
 // 지금 나와 있는 포켓몬 상태를 통째로 저장 / 되살림 (교체·자리 바꾸기에 사용)
 BattleTab.prototype.snap = function (S) {
   return { form: S.form, side: S.panel.toSide(), set: S.panel.setSel.selectedIndex, moves: S.moveSels.map(function (x) { return x.value; }), hp: S.hp, max: S.max,
-    protect: S.protect, endure: S.endure, disguise: S.disguise, lostItem: S.lostItem };
+    disguise: S.disguise, lostItem: S.lostItem, sleepN: S.sleepN, vol: BS_VOL.reduce(function (o, k) { o[k] = S[k]; return o; }, {}) };
 };
 BattleTab.prototype.restore = function (S, o) {
   S.panel.setForm(o.form); copyInto(S.panel, o.side); selectValue(S.panel.statusSel, o.side.status);
@@ -2449,7 +2494,8 @@ BattleTab.prototype.restore = function (S, o) {
   S.form = S.panel.form; this.fillMoves(S);
   o.moves.forEach(function (v, k) { if (!selectValue(S.moveSels[k], v)) S.moveSels[k].selectedIndex = 0; });
   S.setIdx = S.panel.setSel.selectedIndex; S.max = S.panel.toSide().maxHp(); S.hp = Math.min(S.max, o.hp);
-  S.protect = o.protect; S.endure = o.endure; S.disguise = o.disguise; S.lostItem = o.lostItem;
+  S.disguise = o.disguise; S.lostItem = o.lostItem; S.sleepN = o.sleepN === undefined ? null : o.sleepN;
+  if (o.vol) BS_VOL.forEach(function (k) { S[k] = o.vol[k]; }); else clearVol(S);
   this.syncHp(S);
 };
 BattleTab.prototype.swap = function () {
@@ -2457,16 +2503,17 @@ BattleTab.prototype.swap = function () {
   var snap = this.sides.map(function (S) {
     var o = self.snap(S);
     o.walls = [S.panel.reflect.checked, S.panel.light.checked, S.panel.aurora.checked]; o.tw = self.twChk[S.i].checked;
-    o.team = S.team; o.active = S.active; o.deck = S.deck;
+    o.team = S.team; o.active = S.active; o.deck = S.deck; o.fx = S.fx;
     return o;
   });
+  this.acted = [this.acted[1], this.acted[0]];
   this.ready = false;
   this.sides.forEach(function (S) {
     var o = snap[1 - S.i];
     self.restore(S, o);
     S.panel.reflect.checked = o.walls[0]; S.panel.light.checked = o.walls[1]; S.panel.aurora.checked = o.walls[2];
     self.twChk[S.i].checked = o.tw;
-    S.team = o.team; S.active = o.active; S.deck = o.deck;
+    S.team = o.team; S.active = o.active; S.deck = o.deck; S.fx = o.fx;
   });
   this.ready = true;
   this.say(["자리를 바꿨습니다. 이제 " + this.sides[0].form.name + "이(가) 내 포켓몬입니다."]);
@@ -2489,7 +2536,7 @@ BattleTab.prototype.loadMember = function (S, k) {
   if (mem.snap) {
     this.restore(S, mem.snap);
     for (var i = 1; i < 6; i++) S.panel.boostIn[i].value = 0; // 들어오면 랭크는 처음부터
-    S.protect = ""; S.endure = false;
+    clearVol(S);
   } else {
     S.panel.setForm(CalcData.formFor(mem.m) || CalcData.formByKey.garchomp); S.panel.applySet(mem.m);
     this.initSide(S, mem.m.moves);
@@ -2505,6 +2552,7 @@ BattleTab.prototype.setTeam = function (S, d) {
   var was = this.ready; this.ready = false;
   S.panel.reflect.checked = S.panel.light.checked = S.panel.aurora.checked = false;
   this.twChk[S.i].checked = false;
+  S.fx = newFx();
   this.loadMember(S, 0);
   this.ready = was;
 };
@@ -2514,17 +2562,22 @@ BattleTab.prototype.openDeck = function (mine, foe) {
   this.fmtSel.value = f; this.weatherSel.value = ""; this.terrainSel.value = ""; this.trChk.checked = false;
   this.setTeam(this.sides[0], mine || this.randomDeck(f));
   this.setTeam(this.sides[1], foe || this.randomDeck(f));
+  this.freshBattle();
   this.ready = true;
   clear(this.log);
-  this.say(["파티 배틀 시작! 내 파티 「" + this.sides[0].deck.title + "」 vs 상대 파티 「" + this.sides[1].deck.title + "」 — " +
-    this.sides[0].form.name + " vs 상대 " + this.sides[1].form.name + ". 아래 팀 아이콘을 누르면 교체합니다."]);
+  var self = this, msgs = ["파티 배틀 시작! 내 파티 「" + this.sides[0].deck.title + "」 vs 상대 파티 「" + this.sides[1].deck.title + "」 — " +
+    this.sides[0].form.name + " vs 상대 " + this.sides[1].form.name + ". 아래 팀 아이콘을 누르면 교체합니다."];
+  this.enterBoth(msgs);
+  this.say(msgs);
+  this.sides.forEach(function (X) { self.syncHp(X); });
   this.render();
 };
 BattleTab.prototype.useDeck = function (S, d) {
   if (this.busy || !d) return;
   this.fmtSel.value = d.format;
   this.setTeam(S, d);
-  this.say([(S.i === 0 ? "내 파티를 " : "상대 파티를 ") + "저장한 파티 「" + d.title + "」(으)로 바꿨습니다. " + (S.i === 0 ? "가랏! " + S.form.name + "!" : "상대는 " + jo(S.form.name, "을/를") + " 내보냈다!")]);
+  var msgs = [(S.i === 0 ? "내 파티를 " : "상대 파티를 ") + "저장한 파티 「" + d.title + "」(으)로 바꿨습니다. " + (S.i === 0 ? "가랏! " + S.form.name + "!" : "상대는 " + jo(S.form.name, "을/를") + " 내보냈다!")];
+  this.enter(S, msgs); this.say(msgs); this.syncHp(S); this.syncHp(this.sides[1 - S.i]);
   this.render();
 };
 BattleTab.prototype.pickSaved = function () {
@@ -2542,20 +2595,225 @@ BattleTab.prototype.randomTeam = function (S, best) {
   var d = best ? TopTeams.next(this.fmtSel.value) : this.randomDeck(this.fmtSel.value);
   if (!d) return;
   this.setTeam(S, d);
-  this.say([(S.i === 0 ? "내 파티를 " : "상대 파티를 ") + "「" + d.title + "」" + (d.real ? "(실제 대회 " + (d.real.placing ? d.real.placing + "위 · " : "") + d.real.w + "승 " + d.real.l + "패)" : d.meta ? "(싱글 사용 순위 평균 " + d.meta.avg + "위)" : "") + "(으)로 바꿨습니다. " + (S.i === 0 ? "가랏! " + S.form.name + "!" : "상대는 " + jo(S.form.name, "을/를") + " 내보냈다!")]);
+  var msgs = [(S.i === 0 ? "내 파티를 " : "상대 파티를 ") + "「" + d.title + "」" + (d.real ? "(실제 대회 " + (d.real.placing ? d.real.placing + "위 · " : "") + d.real.w + "승 " + d.real.l + "패)" : d.meta ? "(싱글 사용 순위 평균 " + d.meta.avg + "위)" : "") + "(으)로 바꿨습니다. " + (S.i === 0 ? "가랏! " + S.form.name + "!" : "상대는 " + jo(S.form.name, "을/를") + " 내보냈다!")];
+  this.enter(S, msgs); this.say(msgs); this.syncHp(S); this.syncHp(this.sides[1 - S.i]);
   this.render();
+};
+// ── 턴 진행 ──
+BattleTab.prototype.freshBattle = function () {
+  this.turn = 1; this.acted = [false, false]; this.tm = { w: null, t: null, tr: 0 };
+  this.sides.forEach(function (S) { S.fx = newFx(); clearVol(S); S.sleepN = null; });
+};
+BattleTab.prototype.hps = function () { return [this.sides[0].hp, this.sides[1].hp]; };
+BattleTab.prototype.benchAlive = function (S) { return this.aliveCount(S) - (S.hp > 0 ? 1 : 0); };
+BattleTab.prototype.lockOf = function (S) { return S.lock >= 0 && /^choice/.test(S.panel.itemSel.value) ? S.lock : -1; };
+BattleTab.prototype.healHp = function (X, n) { n = Math.min(X.max - X.hp, Math.max(0, Math.floor(n))); if (n > 0) X.hp += n; return Math.max(0, n); };
+BattleTab.prototype.hurt = function (X, n, why, msgs) {
+  n = Math.min(X.hp, Math.max(0, Math.floor(n)));
+  if (n <= 0) return 0;
+  X.hp -= n; msgs.push(why + " " + n + " 피해를 입었다!");
+  this.berry(X, msgs);
+  return n;
+};
+BattleTab.prototype.loseItem = function (X) {
+  if (X.lostItem == null) X.lostItem = X.panel.itemSel.value;
+  X.panel.itemSel.selectedIndex = 0; X.panel.updateItemPic(); X.lock = -1;
+};
+BattleTab.prototype.berry = function (X, msgs) {
+  if (X.hp > 0 && X.hp <= X.max / 2 && X.panel.itemSel.value === "sitrusberry") {
+    var n = this.healHp(X, X.max / 4); this.loseItem(X);
+    msgs.push(jo(this.label(X), "은/는") + " " + CalcData.itemName("sitrusberry") + "로 HP를 " + n + " 회복했다!");
+  }
+};
+BattleTab.prototype.herb = function (X, msgs) {
+  if ((X.taunt || X.enc) && X.panel.itemSel.value === "mentalherb") {
+    X.taunt = 0; X.enc = null; this.loseItem(X);
+    msgs.push(jo(this.label(X), "은/는") + " " + CalcData.itemName("mentalherb") + "로 정신을 차렸다!");
+  }
+};
+// 상태 이상에 걸릴 수 없는 이유 ("" = 걸릴 수 있음)
+BattleTab.prototype.noStatus = function (X, st, imm) {
+  var s = this.calcSide(X), ab = s.ability, t = this.terrainSel.value;
+  if (X.panel.statusSel.value) return "already";
+  if (X.form.types.some(function (x) { return (imm || ST_IMM_TYPE[st]).indexOf(x) >= 0; })) return "type";
+  if ((ST_IMM_AB[st] || []).indexOf(ab) >= 0 || ab === "purifyingsalt" || ab === "comatose") return "ability";
+  if (s.grounded() && (t === "misty" || (t === "electric" && st === "slp"))) return "terrain";
+  return "";
+};
+BattleTab.prototype.statusFail = function (X, why, msgs) {
+  var nm = this.label(X);
+  msgs.push(why === "already" ? "하지만 " + jo(nm, "은/는") + " 이미 상태 이상이다!" : why === "type" ? nm + "에게는 효과가 없는 것 같다…"
+    : why === "ability" ? jo(nm, "은/는") + " " + CalcData.abilityName(X.panel.abilSel.value) + " 때문에 상태 이상에 걸리지 않는다!"
+    : jo(nm, "은/는") + " " + TERRAIN_KO[this.terrainSel.value] + "에 보호받고 있다!");
+};
+BattleTab.prototype.setStatus = function (X, st, msgs) {
+  var nm = this.label(X);
+  selectValue(X.panel.statusSel, st); msgs.push(jo(nm, "은/는") + " " + ST_MSG[st]);
+  if (st === "slp") X.sleepN = this.accChk.checked ? 1 + Math.floor(Math.random() * 3) : 2;
+  if (st === "tox") X.toxN = 0;
+  if (X.panel.itemSel.value === "lumberry") {
+    X.panel.statusSel.selectedIndex = 0; X.sleepN = null; this.loseItem(X);
+    msgs.push(jo(nm, "은/는") + " " + CalcData.itemName("lumberry") + "로 상태 이상이 나았다!");
+  }
+};
+BattleTab.prototype.setWeather = function (w, n) { this.weatherSel.value = w; this.tm.w = { v: w, n: n }; };
+BattleTab.prototype.setTerrain = function (t, n) { this.terrainSel.value = t; this.tm.t = { v: t, n: n }; };
+BattleTab.prototype.pivotOn = function (S, msgs, extra) {
+  if (S.hp <= 0 || this.benchAlive(S) <= 0) return false;
+  S.pivot = extra || {};
+  msgs.push(jo(this.label(S), "은/는") + " 교체하려 한다! (팀 아이콘에서 다음 포켓몬을 고르세요)");
+  return true;
+};
+BattleTab.prototype.clearHazards = function (S) {
+  var f = S.fx, any = f.rocks || f.spikes || f.tspikes || f.web;
+  f.rocks = false; f.spikes = 0; f.tspikes = 0; f.web = false;
+  return !!any;
+};
+// 위협: 막는 특성 · 오기/승기 · 겁쟁이
+BattleTab.prototype.intimidate = function (T, msgs) {
+  var nm = this.label(T), ab = T.panel.abilSel.value;
+  if (T.hp <= 0) return;
+  if (T.sub > 0) { msgs.push(jo(nm, "은/는") + " 대타 덕분에 위협을 받지 않았다!"); return; }
+  if (ab === "guarddog") { msgs.push(nm + "의 " + CalcData.abilityName(ab) + "!"); this.boosts(T, { 1: 1 }, nm, msgs); return; }
+  if (NO_INTIM.indexOf(ab) >= 0) { msgs.push(jo(nm, "은/는") + " " + CalcData.abilityName(ab) + " 때문에 공격이 떨어지지 않는다!"); return; }
+  this.boosts(T, { 1: -1 }, nm, msgs, true);
+  if (ab === "rattled") this.boosts(T, { 5: 1 }, nm, msgs);
+};
+// 나왔을 때: 치유소원 · 함정 · 날씨/필드 특성 · 위협
+BattleTab.prototype.enter = function (S, msgs) {
+  var T = this.sides[1 - S.i], who = this.label(S), f = S.fx, s = this.calcSide(S), guard = s.ability === "magicguard", g = s.grounded();
+  if (S.hp <= 0) return;
+  if (f.healWish) {
+    f.healWish = false; S.hp = S.max; S.panel.statusSel.selectedIndex = 0; S.sleepN = null;
+    msgs.push("치유소원이 " + jo(who, "을/를") + " 감쌌다! HP와 상태 이상이 모두 회복되었다!");
+  }
+  if (f.rocks && !guard) { var e = S.form.types.reduce(function (p, t) { return p * eff(12, t); }, 1); this.hurt(S, Math.max(1, S.max * e / 8), jo(who, "은/는") + " 뾰족한 바위에 찔려", msgs); }
+  if (f.spikes && g && !guard && S.hp > 0) this.hurt(S, S.max * [0, 1 / 8, 1 / 6, 1 / 4][f.spikes], jo(who, "은/는") + " 압정에 찔려", msgs);
+  if (f.tspikes && g && S.hp > 0) {
+    if (S.form.types.indexOf(7) >= 0) { f.tspikes = 0; msgs.push(jo(who, "은/는") + " 독압정을 흡수해 없앴다!"); }
+    else if (!this.noStatus(S, f.tspikes >= 2 ? "tox" : "psn")) this.setStatus(S, f.tspikes >= 2 ? "tox" : "psn", msgs);
+  }
+  if (f.web && g && S.hp > 0) { msgs.push(jo(who, "은/는") + " 끈적끈적네트에 걸렸다!"); this.boosts(S, { 5: -1 }, who, msgs, true); }
+  if (S.hp <= 0) { msgs.push(jo(who, "은/는") + " 쓰러졌다!"); return; }
+  var ab = s.ability, w = WEATHER_ABIL[ab], tr = TERRAIN_ABIL[ab];
+  if (w) { this.setWeather(w, s.item === WEATHER_ROCK[w] ? 8 : 5); msgs.push(who + "의 " + CalcData.abilityName(ab) + "! 날씨가 " + WEATHER_KO[w] + "(으)로 바뀌었다!"); }
+  if (tr) { this.setTerrain(tr, s.item === "terrainextender" ? 8 : 5); msgs.push(who + "의 " + CalcData.abilityName(ab) + "! 발밑이 " + TERRAIN_KO[tr] + "로 바뀌었다!"); }
+  if (ab === "intimidate" && T.hp > 0) { msgs.push(who + "의 위협!"); this.intimidate(T, msgs); }
+};
+// 배틀 시작: 빠른 쪽부터 (날씨가 겹치면 느린 쪽 날씨가 남음)
+BattleTab.prototype.enterBoth = function (msgs) {
+  var A = this.sides[0], B = this.sides[1], self = this;
+  (this.speed(A) >= this.speed(B) ? [A, B] : [B, A]).forEach(function (X) { self.enter(X, msgs); });
+};
+BattleTab.prototype.checkEnd = function (msgs) {
+  var self = this;
+  if (this.sides.some(function (X) { return X.pivot && X.hp > 0 && self.benchAlive(X) > 0; })) return;
+  if (this.sides.every(function (X) { return self.acted[X.i] || X.hp <= 0; })) this.endTurn(msgs);
+};
+BattleTab.prototype.skipTurn = function () {
+  if (this.busy || !this.ready) return;
+  var self = this, before = this.hps(), msgs = ["(남은 행동 없이 턴을 넘겼습니다)"];
+  this.sides.forEach(function (X) { X.pivot = null; });
+  this.endTurn(msgs);
+  this.faintNotes(before, msgs);
+  this.say(msgs);
+  this.sides.forEach(function (X) { self.syncHp(X); });
+  this.render();
+};
+// 턴 끝: 소원 → 모래바람 → 그래스필드·먹다남은음식 → 씨뿌리기 → 독·화상 → 저주 → 하품 → 멸망의노래 → 남은 턴
+BattleTab.prototype.endTurn = function (msgs) {
+  var self = this, A = this.sides[0], B = this.sides[1], w = this.weatherSel.value, t = this.terrainSel.value;
+  msgs.push("── " + this.turn + "턴 끝 ──");
+  (this.speed(A) >= this.speed(B) ? [A, B] : [B, A]).forEach(function (X) {
+    var Y = self.sides[1 - X.i], nm = self.label(X), was = X.hp > 0;
+    if (X.fx.wish && --X.fx.wish.n <= 0) {
+      var wa = X.fx.wish.amt; X.fx.wish = null;
+      if (X.hp > 0) { var hw = self.healHp(X, wa); msgs.push("소원이 이루어졌다! " + nm + "의 HP가 " + hw + " 회복되었다!"); }
+    }
+    if (X.hp <= 0) return;
+    var s = self.calcSide(X), ab = s.ability, guard = ab === "magicguard", st = X.panel.statusSel.value, n;
+    if (w === "sand" && !guard && !X.form.types.some(function (x) { return x === 8 || x === 12 || x === 16; }) && ["overcoat", "sandveil", "sandrush", "sandforce"].indexOf(ab) < 0)
+      self.hurt(X, Math.max(1, X.max / 16), jo(nm, "은/는") + " 모래바람에", msgs);
+    if (X.hp > 0 && t === "grassy" && s.grounded() && (n = self.healHp(X, X.max / 16))) msgs.push(nm + "의 HP가 그래스필드로 " + n + " 회복되었다!");
+    if (X.hp > 0 && s.item === "leftovers" && (n = self.healHp(X, X.max / 16))) msgs.push(nm + "의 HP가 " + CalcData.itemName("leftovers") + "으로 " + n + " 회복되었다!");
+    if (X.hp > 0 && X.seed && !guard) {
+      n = self.hurt(X, Math.max(1, X.max / 8), jo(nm, "은/는") + " 씨뿌리기로", msgs);
+      if (n && Y.hp > 0 && (n = self.healHp(Y, n))) msgs.push(self.label(Y) + "의 HP가 " + n + " 회복되었다!");
+    }
+    if (X.hp > 0 && (st === "psn" || st === "tox") && ab === "poisonheal") { if ((n = self.healHp(X, X.max / 8))) msgs.push(nm + "의 HP가 " + CalcData.abilityName(ab) + "으로 " + n + " 회복되었다!"); }
+    else if (X.hp > 0 && !guard) {
+      if (st === "brn") self.hurt(X, Math.max(1, X.max / 16), jo(nm, "은/는") + " 화상으로", msgs);
+      else if (st === "psn") self.hurt(X, Math.max(1, X.max / 8), jo(nm, "은/는") + " 독으로", msgs);
+      else if (st === "tox") { X.toxN = Math.min(15, (X.toxN || 0) + 1); self.hurt(X, Math.max(1, X.max * X.toxN / 16), jo(nm, "은/는") + " 맹독으로", msgs); }
+    }
+    if (X.hp > 0 && X.curse && !guard) self.hurt(X, Math.max(1, X.max / 4), jo(nm, "은/는") + " 저주로", msgs);
+    if (X.hp > 0 && X.yawn > 0 && --X.yawn === 0 && !self.noStatus(X, "slp")) self.setStatus(X, "slp", msgs);
+    if (X.hp > 0 && X.perish > 0) {
+      X.perish--; msgs.push(nm + "의 멸망 카운트가 " + X.perish + "이(가) 되었다!");
+      if (!X.perish) X.hp = 0;
+    }
+    if (X.taunt > 0 && --X.taunt === 0 && X.hp > 0) msgs.push(nm + "의 도발이 풀렸다!");
+    if (X.enc && --X.enc.n <= 0) { X.enc = null; if (X.hp > 0) msgs.push(nm + "의 앙코르가 풀렸다!"); }
+    if (was && X.hp <= 0) msgs.push(jo(nm, "은/는") + " 쓰러졌다!");
+  });
+  this.sides.forEach(function (X) { X.protect = ""; X.endure = false; X.flinch = false; if (X.hp > 0) X.out++; });
+  var tm = this.tm;
+  if (tm.w && this.weatherSel.value === tm.w.v) { if (--tm.w.n <= 0) { msgs.push(WEATHER_END[tm.w.v]); this.weatherSel.value = ""; tm.w = null; } } else tm.w = null;
+  if (tm.t && this.terrainSel.value === tm.t.v) { if (--tm.t.n <= 0) { msgs.push("발밑의 " + TERRAIN_KO[tm.t.v] + "가 사라졌다!"); this.terrainSel.value = ""; tm.t = null; } } else tm.t = null;
+  if (tm.tr && this.trChk.checked) { if (--tm.tr <= 0) { this.trChk.checked = false; msgs.push("뒤틀린 시공이 원래대로 돌아왔다!"); } } else tm.tr = 0;
+  this.sides.forEach(function (X) {
+    var side = X.i === 0 ? "내" : "상대", f = X.fx;
+    if (f.tw && self.twChk[X.i].checked) { if (--f.tw <= 0) { self.twChk[X.i].checked = false; msgs.push(side + " 쪽의 순풍이 멈췄다!"); } } else f.tw = 0;
+    ["reflect", "light", "aurora"].forEach(function (k) {
+      if (f.walls[k] && X.panel[k].checked) { if (--f.walls[k] <= 0) { X.panel[k].checked = false; msgs.push(side + " 쪽의 " + jo(WALL_KO[k], "이/가") + " 사라졌다!"); } } else f.walls[k] = 0;
+    });
+  });
+  this.turn++; this.acted = [false, false];
+};
+BattleTab.prototype.faintNotes = function (before, msgs) { // 파티 배틀: 남은 포켓몬 안내
+  var self = this;
+  this.sides.forEach(function (X) {
+    if (before[X.i] <= 0 || X.hp > 0 || X.team.length <= 1) return;
+    var left = self.aliveCount(X);
+    if (!left) msgs.push(X.i === 0 ? "내 파티의 포켓몬이 모두 쓰러졌다… 패배! (HP·상태 초기화로 다시)" : "상대 파티의 포켓몬이 모두 쓰러졌다! 승리! (HP·상태 초기화로 다시)");
+    else msgs.push((X.i === 0 ? "내 파티" : "상대 파티") + "에 " + left + "마리 남음 — 팀 아이콘을 눌러 다음 포켓몬을 내보내세요.");
+  });
 };
 BattleTab.prototype.switchTo = function (S, k) {
   if (this.busy || !this.ready || k === S.active || !S.team[k]) return;
   if (this.memberHp(S, k)[0] <= 0) return;
-  var out = S.form.name, outAlive = S.hp > 0;
+  var self = this, T = this.sides[1 - S.i], outAlive = S.hp > 0, piv = outAlive ? S.pivot : null;
+  // 살아 있는데 바꾸는 건 그 턴의 행동 (유턴·배턴터치 뒤 교체는 제외)
+  if (outAlive && !piv && (this.acted[S.i] || (T.hp <= 0 && this.aliveCount(T) > 0))) return;
+  var out = S.form.name, msgs = [], i;
+  var pass = piv ? { boost: null, sub: piv.pass ? S.sub : piv.sub || 0 } : null;
+  if (piv && piv.pass) { pass.boost = []; for (i = 1; i < 6; i++) pass.boost[i] = S.panel.boostIn[i].value; }
   S.team[S.active].snap = this.snap(S);
   this.ready = false; this.loadMember(S, k); this.ready = true;
-  var inn = S.form.name;
-  this.say([S.i === 0 ? (outAlive ? "돌아와, " + out + "! " : "") + "가랏! " + inn + "!"
-    : "상대는 " + (outAlive ? jo(out, "을/를") + " 넣고 " : "") + jo(inn, "을/를") + " 내보냈다!"]);
+  var inn = S.form.name, before = this.hps();
+  msgs.push(S.i === 0 ? (outAlive ? "돌아와, " + out + "! " : "") + "가랏! " + inn + "!"
+    : "상대는 " + (outAlive ? jo(out, "을/를") + " 넣고 " : "") + jo(inn, "을/를") + " 내보냈다!");
+  if (pass && (pass.boost || pass.sub)) {
+    if (pass.boost) for (i = 1; i < 6; i++) S.panel.boostIn[i].value = pass.boost[i];
+    if (pass.sub) S.sub = pass.sub;
+    msgs.push(pass.boost ? "능력 변화" + (pass.sub ? "와 대타" : "") + "를 이어받았다!" : "대타를 이어받았다!");
+  }
+  this.enter(S, msgs);
+  if (outAlive && !piv) this.acted[S.i] = true;
+  this.checkEnd(msgs);
+  this.faintNotes(before, msgs);
+  this.say(msgs);
   this.anim(S.mon, "buff");
+  this.sides.forEach(function (X) { self.syncHp(X); });
   this.render();
+};
+// 울부짖기: 상대 벤치에서 무작위로 끌어냄 (그 턴 행동으로 치지 않음)
+BattleTab.prototype.forceSwitch = function (T, k, msgs) {
+  var out = this.label(T);
+  T.team[T.active].snap = this.snap(T);
+  this.ready = false; this.loadMember(T, k); this.ready = true;
+  msgs.push(jo(out, "은/는") + " 강제로 돌아갔다! " + jo(this.label(T), "이/가") + " 끌려 나왔다!");
+  this.enter(T, msgs);
 };
 BattleTab.prototype.aliveCount = function (S) {
   var n = 0;
@@ -2563,23 +2821,24 @@ BattleTab.prototype.aliveCount = function (S) {
   return n;
 };
 BattleTab.prototype.renderTeam = function (S) {
-  var self = this;
+  var self = this, T = this.sides[1 - S.i];
   clear(S.teamEl);
   S.teamEl.style.display = S.team.length > 1 ? "" : "none";
   if (S.team.length <= 1) return;
+  var stuck = S.hp > 0 && !S.pivot && (this.acted[S.i] || (T.hp <= 0 && this.aliveCount(T) > 0));
   S.teamEl.appendChild(h("div", { class: "cdl-bteam-h" }, [h("b", null, (S.i === 0 ? "내 파티" : "상대 파티") + " · 남은 " + this.aliveCount(S) + "/" + S.team.length),
     h("span", null, S.deck ? S.deck.title : "")]));
   var row = S.teamEl.appendChild(h("div", { class: "cdl-bteam-row" }));
   S.team.forEach(function (mem, k) {
     var hp = self.memberHp(S, k), p = hp[1] ? hp[0] / hp[1] * 100 : 0, fm = k === S.active ? S.form : mem.snap ? mem.snap.form : CalcData.formFor(mem.m);
     var b = h("button", { class: "cdl-tm" + (k === S.active ? " on" : "") + (hp[0] <= 0 ? " out" : ""), type: "button",
-      title: (fm ? fm.name : mem.m.name) + (k === S.active ? " (배틀 중)" : hp[0] <= 0 ? " (쓰러짐)" : " — 눌러서 교체") }, [
+      title: (fm ? fm.name : mem.m.name) + (k === S.active ? " (배틀 중)" : hp[0] <= 0 ? " (쓰러짐)" : stuck ? " (이번 턴은 이미 행동함)" : " — 눌러서 교체") }, [
       mem.pick ? h("span", { class: "star" }, "★") : null,
       fm && CalcData.hasSprite(fm.spriteId) ? img(spriteUrl(fm.spriteId), "", "") : img(monSprite(mem.m), "", ""),
       h("span", { class: "nm" }, fm ? fm.name : mem.m.name),
       h("i", { class: "hp" }, h("i", { style: "width:" + p + "%;background:" + (p > 50 ? "#3fae63" : p > 20 ? "#e0b400" : "#d9534f") }))
     ]);
-    b.disabled = self.busy || k === S.active || hp[0] <= 0;
+    b.disabled = self.busy || k === S.active || hp[0] <= 0 || stuck;
     b.addEventListener("click", function () { self.switchTo(S, k); });
     row.appendChild(b);
   });
@@ -2594,136 +2853,342 @@ BattleTab.prototype.anim = function (el, cls) {
   el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
   setTimeout(function () { el.classList.remove(cls); }, 900);
 };
-BattleTab.prototype.boosts = function (S, map, who, msgs) {
-  for (var key in map) {
-    var i = +key, d = map[key], cur = clampInt(S.panel.boostIn[i], -6, 6, 0), nv = Math.max(-6, Math.min(6, cur + d)), nm = who + "의 " + jo(STAT[i], "이/가");
+// foe = 상대가 떨어뜨리는 것 (클리어바디 등은 막고, 오기·승기는 반응)
+BattleTab.prototype.boosts = function (S, map, who, msgs, foe) {
+  var ab = S.panel.abilSel.value, dropped = false, m = {}, key;
+  for (key in map) m[key] = map[key];
+  if (foe) {
+    var neg = Object.keys(m).some(function (x) { return m[x] < 0; });
+    if (neg && NO_DROP.indexOf(ab) >= 0) { msgs.push(jo(who, "은/는") + " " + CalcData.abilityName(ab) + " 때문에 능력이 떨어지지 않는다!"); return; }
+    if (ab === "hypercutter" && m[1] < 0) { delete m[1]; msgs.push(jo(who, "은/는") + " " + CalcData.abilityName(ab) + " 때문에 공격이 떨어지지 않는다!"); }
+  }
+  for (key in m) {
+    var i = +key, d = m[key], cur = clampInt(S.panel.boostIn[i], -6, 6, 0), nv = Math.max(-6, Math.min(6, cur + d)), nm = who + "의 " + jo(STAT[i], "이/가");
     if (nv === cur) { msgs.push(nm + " 더 " + (d > 0 ? "올라가지 않는다!" : "떨어지지 않는다!")); continue; }
     S.panel.boostIn[i].value = nv;
+    if (nv < cur) dropped = true;
     var ad = Math.abs(nv - cur);
     msgs.push(nm + " " + (ad >= 3 ? "매우 크게 " : ad === 2 ? "크게 " : "") + (d > 0 ? "올라갔다!" : "떨어졌다!"));
   }
+  if (foe && dropped && (ab === "defiant" || ab === "competitive")) { msgs.push(who + "의 " + CalcData.abilityName(ab) + "!"); this.boosts(S, ab === "defiant" ? { 1: 2 } : { 3: 2 }, who, msgs); }
 };
-BattleTab.prototype.statusMove = function (S, T, ko, who, tgt, msgs) {
-  var self = this;
-  function heal(X, n, name) { n = Math.min(X.max - X.hp, Math.max(0, n)); if (n <= 0) { msgs.push("하지만 " + name + "의 HP는 이미 가득하다!"); return; } X.hp += n; msgs.push(name + "의 HP가 " + n + " 회복되었다!"); }
-  function blocked() {
+BattleTab.prototype.statusMove = function (S, T, ko, who, tgt, msgs, bounced) {
+  var self = this, sAb = S.panel.abilSel.value, tAb = T.panel.abilSel.value, i;
+  function heal(X, n, name) { n = self.healHp(X, n); if (n <= 0) { msgs.push("하지만 " + name + "의 HP는 이미 가득하다!"); return; } msgs.push(name + "의 HP가 " + n + " 회복되었다!"); }
+  function fail(why) { msgs.push("하지만 실패했다!" + (why ? " (" + why + ")" : "")); }
+  // 상대를 노리는 변화기가 막히는지: 방어 · 매직미러(튕김) · 짓궂은마음→악 · 황금몸 · 대타 · 명중
+  function blocked(o) {
     if (T.hp <= 0) { msgs.push("하지만 상대가 없다!"); return true; }
     if (T.protect === "all") { msgs.push(jo(tgt, "은/는") + " 몸을 지켰다!"); return true; }
+    if (o.bounce && !bounced && tAb === "magicbounce") { msgs.push(jo(tgt, "은/는") + " " + CalcData.abilityName(tAb) + "로 기술을 튕겨냈다!"); self.statusMove(T, S, ko, tgt, who, msgs, true); return true; }
+    if (sAb === "prankster" && !bounced && T.form.types.indexOf(15) >= 0) { msgs.push(tgt + "에게는 효과가 없는 것 같다… (악 타입은 " + CalcData.abilityName(sAb) + " 변화기를 받지 않음)"); return true; }
+    if (tAb === "goodasgold") { msgs.push(jo(tgt, "은/는") + " " + CalcData.abilityName(tAb) + " 때문에 변화 기술을 받지 않는다!"); return true; }
+    if (o.sub && T.sub > 0) { msgs.push("하지만 " + tgt + "의 대타에 막혔다!"); return true; }
+    if (o.acc && self.accChk.checked && BS_ACC[ko] && !(ko === "맹독" && S.form.types.indexOf(7) >= 0) && Math.random() * 100 >= BS_ACC[ko]) { msgs.push("그러나 " + tgt + "에게는 맞지 않았다!"); return true; }
     return false;
   }
   if (BS_SELF[ko]) return this.boosts(S, BS_SELF[ko], who, msgs);
-  if (BS_FOE[ko]) { if (!blocked()) this.boosts(T, BS_FOE[ko], tgt, msgs); return; }
+  if (BS_FOE[ko]) {
+    if (!blocked({ sub: true, bounce: true, acc: true })) this.boosts(T, BS_FOE[ko], tgt, msgs, ko !== "뽐내기");
+    if (ko === "막말내뱉기") this.pivotOn(S, msgs);
+    return;
+  }
   if (ko in BS_HEAL) {
     var ratio = BS_HEAL[ko], w = this.weatherSel.value;
     if (ratio < 0) ratio = w === "sun" ? 2 / 3 : w ? 0.25 : 0.5;
     return heal(S, Math.round(S.max * ratio), who);
   }
   if (ko === "잠자기") {
-    if (S.hp >= S.max) { msgs.push("하지만 실패했다!"); return; }
-    S.hp = S.max; selectValue(S.panel.statusSel, "slp"); msgs.push(jo(who, "은/는") + " 잠들어 HP를 모두 회복했다!"); return;
-  }
-  if (BS_AIL[ko]) {
-    if (blocked()) return;
-    var st = BS_AIL[ko][0], imm = BS_AIL[ko][1], ts = this.calcSide(T), t = this.terrainSel.value;
-    if (T.panel.statusSel.value) msgs.push("하지만 " + jo(tgt, "은/는") + " 이미 상태 이상이다!");
-    else if (T.form.types.some(function (x) { return imm.indexOf(x) >= 0; })) msgs.push(tgt + "에게는 효과가 없는 것 같다…");
-    else if (ts.grounded() && (t === "misty" || (t === "electric" && st === "slp"))) msgs.push(tgt + "은(는) " + TERRAIN_KO[t] + "에 보호받고 있다!");
-    else { selectValue(T.panel.statusSel, st); msgs.push(jo(tgt, "은/는") + " " + ST_MSG[st]); }
-    if (ko === "독실") this.boosts(T, { 5: -1 }, tgt, msgs);
+    if (S.hp >= S.max) return fail("HP가 가득함");
+    var rs = this.calcSide(S);
+    if (ST_IMM_AB.slp.indexOf(sAb) >= 0 || (rs.grounded() && (this.terrainSel.value === "electric" || this.terrainSel.value === "misty"))) return fail();
+    S.hp = S.max; selectValue(S.panel.statusSel, "slp"); S.sleepN = 2; msgs.push(jo(who, "은/는") + " 잠들어 HP를 모두 회복했다!");
+    if (S.panel.itemSel.value === "lumberry") { S.panel.statusSel.selectedIndex = 0; S.sleepN = null; this.loseItem(S); msgs.push(jo(who, "은/는") + " " + CalcData.itemName("lumberry") + "로 바로 깨어났다!"); }
     return;
   }
+  if (BS_AIL[ko]) {
+    if (blocked({ sub: true, bounce: true, acc: true })) return;
+    var st = BS_AIL[ko][0];
+    if (BS_POWDER.indexOf(ko) >= 0 && tAb === "overcoat") { msgs.push(jo(tgt, "은/는") + " " + CalcData.abilityName(tAb) + " 때문에 가루를 받지 않는다!"); return; }
+    var why = this.noStatus(T, st, BS_AIL[ko][1]);
+    if (why) this.statusFail(T, why, msgs); else this.setStatus(T, st, msgs);
+    if (ko === "독실") this.boosts(T, { 5: -1 }, tgt, msgs, true);
+    return;
+  }
+  if (ko === "하품") {
+    if (blocked({ sub: true, bounce: true })) return;
+    if (T.yawn) return fail();
+    var wy = this.noStatus(T, "slp");
+    if (wy) return this.statusFail(T, wy, msgs);
+    T.yawn = 2; msgs.push(jo(tgt, "은/는") + " 졸음이 오기 시작했다! (다음 턴이 끝날 때 잠듦)"); return;
+  }
+  if (ko === "씨뿌리기") {
+    if (blocked({ sub: true, bounce: true, acc: true })) return;
+    if (T.form.types.indexOf(4) >= 0) { msgs.push(tgt + "에게는 효과가 없는 것 같다…"); return; }
+    if (T.seed) return fail();
+    T.seed = true; msgs.push(tgt + "에게 씨앗을 심었다!"); return;
+  }
+  if (ko === "도발") {
+    if (blocked({ bounce: true })) return;
+    if (T.taunt || tAb === "oblivious" || tAb === "aromaveil") return fail();
+    T.taunt = 3; msgs.push(jo(tgt, "은/는") + " 도발에 넘어가 버렸다! (3턴 동안 변화 기술을 못 씀)"); this.herb(T, msgs); return;
+  }
+  if (ko === "앙코르") {
+    if (blocked({ bounce: true })) return;
+    if (T.lastK < 0 || !this.getMove(T, T.lastK)) return fail("상대가 아직 기술을 쓰지 않음");
+    if (T.enc) return fail();
+    T.enc = { k: T.lastK, n: 3 }; msgs.push(jo(tgt, "은/는") + " 앙코르를 받았다! (3턴 동안 " + T.lastKo + "만 씀)"); this.herb(T, msgs); return;
+  }
+  if (ko === "트릭") {
+    if (blocked({ sub: true })) return;
+    var ia = S.panel.itemSel.value, ib = T.panel.itemSel.value;
+    if ((!ia && !ib) || CalcData.stones[ia] || CalcData.stones[ib] || S.panel.itemSel.disabled || T.panel.itemSel.disabled || tAb === "stickyhold") return fail();
+    [S, T].forEach(function (X) { if (X.lostItem == null) X.lostItem = X.panel.itemSel.value; });
+    if (!selectValue(S.panel.itemSel, ib)) S.panel.itemSel.selectedIndex = 0;
+    if (!selectValue(T.panel.itemSel, ia)) T.panel.itemSel.selectedIndex = 0;
+    S.panel.updateItemPic(); T.panel.updateItemPic(); T.lock = -1;
+    msgs.push(jo(who, "은/는") + " 도구를 서로 바꿨다! (" + who + ": " + (ib ? CalcData.itemName(ib) : "없음") + " / " + tgt + ": " + (ia ? CalcData.itemName(ia) : "없음") + ")"); return;
+  }
+  if (ko === "울부짖기") {
+    if (T.hp <= 0) { msgs.push("하지만 상대가 없다!"); return; }
+    if (tAb === "soundproof" || tAb === "guarddog") return fail();
+    var c = [];
+    T.team.forEach(function (mem, k) { if (k !== T.active && self.memberHp(T, k)[0] > 0) c.push(k); });
+    if (!c.length) return fail("상대에게 교체할 포켓몬이 없음");
+    this.forceSwitch(T, c[Math.floor(Math.random() * c.length)], msgs); return;
+  }
+  if (ko === "추억의선물") {
+    if (!blocked({ sub: true })) this.boosts(T, { 1: -2, 3: -2 }, tgt, msgs, true);
+    S.hp = 0; return;
+  }
+  if (ko === "치유소원") {
+    if (this.benchAlive(S) <= 0) return fail("교체할 포켓몬이 없음");
+    S.hp = 0; S.fx.healWish = true; msgs.push("다음에 나오는 포켓몬의 HP와 상태 이상이 회복된다!"); return;
+  }
+  if (ko === "길동무") {
+    if (S.lastKo === "길동무") return fail("연속으로 쓸 수 없음");
+    S.dbond = true; msgs.push(jo(who, "은/는") + " 상대를 길동무로 삼으려 하고 있다!"); return;
+  }
+  if (ko === "멸망의노래") {
+    var any = false;
+    [S, T].forEach(function (X) { if (X.hp > 0 && !X.perish && X.panel.abilSel.value !== "soundproof") { X.perish = 4; any = true; } });
+    if (!any) return fail();
+    msgs.push("멸망의노래를 들은 포켓몬은 3턴 뒤에 쓰러진다! (교체하면 풀림)"); return;
+  }
+  if (ko === "저주") {
+    if (S.form.types.indexOf(13) < 0) return this.boosts(S, { 1: 1, 2: 1, 5: -1 }, who, msgs);
+    if (blocked({})) return;
+    if (T.curse) return fail();
+    S.hp = Math.max(0, S.hp - Math.floor(S.max / 2)); T.curse = true;
+    msgs.push(jo(who, "은/는") + " 자신의 HP를 깎아서 " + tgt + "에게 저주를 걸었다!"); return;
+  }
+  if (ko === "희망사항") {
+    if (S.fx.wish) return fail();
+    S.fx.wish = { n: 2, amt: Math.floor(S.max / 2) }; msgs.push(jo(who, "은/는") + " 소원을 빌었다! (다음 턴이 끝날 때 회복)"); return;
+  }
+  if (ko === "대타출동") {
+    var q = Math.floor(S.max / 4);
+    if (S.sub) return fail("이미 대타가 있음");
+    if (S.hp <= q) return fail("HP가 부족함");
+    S.hp -= q; S.sub = q; msgs.push(jo(who, "은/는") + " 대타를 만들었다! (대타 HP " + q + ")"); return;
+  }
+  if (ko === "꼬리자르기") {
+    var hq = Math.ceil(S.max / 2);
+    if (S.hp <= hq || this.benchAlive(S) <= 0) return fail(S.hp <= hq ? "HP가 부족함" : "교체할 포켓몬이 없음");
+    S.hp -= hq; msgs.push(jo(who, "은/는") + " 꼬리를 잘라 대타를 남겼다!"); this.pivotOn(S, msgs, { sub: Math.floor(S.max / 4) }); return;
+  }
+  if (ko === "배턴터치") { if (!this.pivotOn(S, msgs, { pass: true })) fail("교체할 포켓몬이 없음"); return; }
+  if (ko === "썰렁개그") {
+    this.setWeather("snow", S.panel.itemSel.value === "icyrock" ? 8 : 5); msgs.push("날씨가 설경(으)로 바뀌었다!");
+    this.pivotOn(S, msgs); return;
+  }
+  if (ko === "소울비트") {
+    var tq = Math.floor(S.max / 3);
+    if (S.hp <= tq) return fail("HP가 부족함");
+    S.hp -= tq; msgs.push(jo(who, "은/는") + " 자신의 HP를 " + tq + " 깎았다!");
+    return this.boosts(S, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, who, msgs);
+  }
+  if (ko === "정리정돈") {
+    var cl = this.clearHazards(S); cl = this.clearHazards(T) || cl;
+    if (S.sub || T.sub) { S.sub = 0; T.sub = 0; cl = true; }
+    if (cl) msgs.push("깔려 있던 함정과 대타를 모두 치웠다!");
+    return this.boosts(S, { 1: 1, 5: 1 }, who, msgs);
+  }
+  if (ko === "자기암시") {
+    for (i = 1; i < 6; i++) S.panel.boostIn[i].value = clampInt(T.panel.boostIn[i], -6, 6, 0);
+    msgs.push(jo(who, "은/는") + " " + tgt + "의 능력 변화를 그대로 따라 했다!"); return;
+  }
+  if (ko === "뒤집어엎기") {
+    if (blocked({ bounce: true })) return;
+    for (i = 1; i < 6; i++) T.panel.boostIn[i].value = -clampInt(T.panel.boostIn[i], -6, 6, 0);
+    msgs.push(tgt + "의 능력 변화가 뒤집혔다!"); return;
+  }
+  if (BS_HAZARD.indexOf(ko) >= 0) {
+    if (!bounced && tAb === "magicbounce") { msgs.push(jo(tgt, "은/는") + " " + CalcData.abilityName(tAb) + "로 기술을 튕겨냈다!"); return this.statusMove(T, S, ko, tgt, who, msgs, true); }
+    var hz = T.fx, side = (T.i === 0 ? "내" : "상대") + " 쪽";
+    if (ko === "스텔스록") { if (hz.rocks) return fail("이미 깔려 있음"); hz.rocks = true; msgs.push(side + " 주변에 뾰족한 바위가 떠다니기 시작했다!"); }
+    else if (ko === "압정뿌리기") { if (hz.spikes >= 3) return fail("3겹까지"); hz.spikes++; msgs.push(side + " 발밑에 압정이 뿌려졌다! (" + hz.spikes + "겹)"); }
+    else if (ko === "독압정") { if (hz.tspikes >= 2) return fail("2겹까지"); hz.tspikes++; msgs.push(side + " 발밑에 독압정이 뿌려졌다! (" + hz.tspikes + "겹)"); }
+    else { if (hz.web) return fail("이미 깔려 있음"); hz.web = true; msgs.push(side + " 발밑에 끈적끈적네트가 펼쳐졌다!"); }
+    if (T.team.length <= 1) msgs.push("(파티 배틀에서 교체해 들어올 때 효과가 나타납니다)");
+    return;
+  }
+  if (BS_DOUBLES.indexOf(ko) >= 0) { msgs.push("(더블에서 같은 편을 돕는 기술이라 1:1 시뮬레이터에서는 효과가 없습니다)"); return; }
   if (BS_WALL[ko]) {
     var wk = BS_WALL[ko][0];
-    if (wk === "aurora" && this.weatherSel.value !== "snow") { msgs.push("하지만 실패했다! (오로라베일은 설경일 때만)"); return; }
-    S.panel[wk].checked = true; msgs.push((S.i === 0 ? "내" : "상대") + " 쪽에 " + BS_WALL[ko][1] + "이(가) 펼쳐졌다!"); return;
+    if (wk === "aurora" && this.weatherSel.value !== "snow") return fail("오로라베일은 설경일 때만");
+    if (S.panel[wk].checked) return fail("이미 펼쳐져 있음");
+    S.panel[wk].checked = true; S.fx.walls[wk] = S.panel.itemSel.value === "lightclay" ? 8 : 5;
+    msgs.push((S.i === 0 ? "내" : "상대") + " 쪽에 " + BS_WALL[ko][1] + "이(가) 펼쳐졌다! (" + S.fx.walls[wk] + "턴)"); return;
   }
-  if (BS_WEATHER[ko]) { this.weatherSel.value = BS_WEATHER[ko]; msgs.push("날씨가 " + WEATHER_KO[BS_WEATHER[ko]] + "(으)로 바뀌었다!"); return; }
-  if (BS_TERRAIN[ko]) { this.terrainSel.value = BS_TERRAIN[ko]; msgs.push("발밑이 " + TERRAIN_KO[BS_TERRAIN[ko]] + "로 바뀌었다!"); return; }
-  if (BS_PROTECT.indexOf(ko) >= 0) { S.protect = ko === "와이드가드" ? "wide" : "all"; msgs.push(jo(who, "은/는") + (ko === "와이드가드" ? " 범위 공격을 막는 태세에 들어갔다!" : " 방어 태세에 들어갔다!")); return; }
-  if (ko === "버티기") { S.endure = true; msgs.push(jo(who, "은/는") + " 버티는 태세에 들어갔다!"); return; }
-  if (ko === "트릭룸") { this.trChk.checked = !this.trChk.checked; msgs.push(this.trChk.checked ? "시공이 뒤틀렸다! (느린 쪽이 먼저)" : "뒤틀린 시공이 원래대로 돌아왔다!"); return; }
-  if (ko === "순풍") { this.twChk[S.i].checked = true; msgs.push((S.i === 0 ? "내" : "상대") + " 쪽에 순풍이 불기 시작했다! (스피드 2배)"); return; }
-  if (ko === "흑안개") { this.sides.forEach(function (X) { for (var i = 1; i < 6; i++) X.panel.boostIn[i].value = 0; }); msgs.push("모든 능력 변화가 원래대로 돌아갔다!"); return; }
+  if (BS_WEATHER[ko]) {
+    var bw = BS_WEATHER[ko];
+    this.setWeather(bw, S.panel.itemSel.value === WEATHER_ROCK[bw] ? 8 : 5); msgs.push("날씨가 " + WEATHER_KO[bw] + "(으)로 바뀌었다! (" + this.tm.w.n + "턴)"); return;
+  }
+  if (BS_TERRAIN[ko]) {
+    this.setTerrain(BS_TERRAIN[ko], S.panel.itemSel.value === "terrainextender" ? 8 : 5); msgs.push("발밑이 " + TERRAIN_KO[BS_TERRAIN[ko]] + "로 바뀌었다! (" + this.tm.t.n + "턴)"); return;
+  }
+  if (BS_PROTECT.indexOf(ko) >= 0 || ko === "버티기") {
+    if (ko === "와이드가드") { S.protect = "wide"; msgs.push(jo(who, "은/는") + " 범위 공격을 막는 태세에 들어갔다!"); return; }
+    // 연속으로 쓰면 성공률 1/3씩 (확률 판정을 끄면 연속 사용은 실패)
+    var ok = this.accChk.checked ? Math.random() < Math.pow(1 / 3, S.protN) : S.protN === 0;
+    if (!ok) { S.protN = 0; return fail("연속으로 쓰면 실패하기 쉬움"); }
+    S.protN++;
+    if (ko === "버티기") { S.endure = true; msgs.push(jo(who, "은/는") + " 버티는 태세에 들어갔다!"); }
+    else { S.protect = "all"; msgs.push(jo(who, "은/는") + " 방어 태세에 들어갔다!"); }
+    return;
+  }
+  if (ko === "트릭룸") {
+    if (this.trChk.checked) { this.trChk.checked = false; this.tm.tr = 0; msgs.push("뒤틀린 시공이 원래대로 돌아왔다!"); }
+    else { this.trChk.checked = true; this.tm.tr = 5; msgs.push("시공이 뒤틀렸다! (5턴 동안 느린 쪽이 먼저)"); }
+    return;
+  }
+  if (ko === "순풍") {
+    if (this.twChk[S.i].checked && S.fx.tw) return fail("이미 불고 있음");
+    this.twChk[S.i].checked = true; S.fx.tw = 4; msgs.push((S.i === 0 ? "내" : "상대") + " 쪽에 순풍이 불기 시작했다! (4턴 동안 스피드 2배)"); return;
+  }
+  if (ko === "흑안개") { this.sides.forEach(function (X) { for (var j = 1; j < 6; j++) X.panel.boostIn[j].value = 0; }); msgs.push("모든 능력 변화가 원래대로 돌아갔다!"); return; }
   if (ko === "아픔나누기") {
-    if (blocked()) return;
+    if (blocked({ sub: true })) return;
     var avg = Math.floor((S.hp + T.hp) / 2); S.hp = Math.min(S.max, avg); T.hp = Math.min(T.max, avg);
     msgs.push("서로의 HP를 나눠 가졌다! (" + S.hp + " / " + T.hp + ")"); return;
   }
   if (ko === "힘흡수") {
-    if (blocked()) return;
+    if (blocked({ sub: true, bounce: false })) return;
     var ts2 = this.calcSide(T), atk = DamageCalc.applyBoost(ts2.stat(1), ts2.boost[1]);
-    heal(S, atk, who); this.boosts(T, { 1: -1 }, tgt, msgs); return;
+    heal(S, atk, who); this.boosts(T, { 1: -1 }, tgt, msgs, true); return;
   }
   msgs.push("(이 기술의 효과는 시뮬레이터에서 따로 계산하지 않습니다)");
+};
+// 지금 이 기술을 못 누르는 이유 ("" = 쓸 수 있음)
+BattleTab.prototype.why = function (S, k, mo) {
+  var T = this.sides[1 - S.i], lk = this.lockOf(S);
+  if (this.acted[S.i]) return "이번 턴 행동 끝";
+  if (S.hp > 0 && T.hp <= 0 && this.aliveCount(T) > 0) return "상대 교체 대기";
+  if (lk >= 0 && k !== lk) return "구애 고정";
+  if (S.enc && k !== S.enc.k && this.getMove(S, S.enc.k)) return "앙코르";
+  if (mo && !mo.mv && S.taunt > 0) return "도발";
+  return "";
+};
+// 공격기: 피해를 주면 준 피해, 못 주면 -1
+BattleTab.prototype.hitMove = function (S, T, mv, who, tgt, msgs) {
+  var aAb = S.panel.abilSel.value, aItem = S.panel.itemSel.value, guard = aAb === "magicguard", self = this;
+  function selfKo() { if (BS_SELFKO[mv.id] && S.hp > 0) S.hp = 0; }
+  var miss = T.hp <= 0 ? "하지만 상대가 없다!"
+    : (mv.id === "fakeout" || mv.id === "firstimpression") && S.out > 0 ? "하지만 실패했다! (나온 첫 턴에만 쓸 수 있음)"
+    : mv.id === "suckerpunch" && this.acted[T.i] ? "하지만 실패했다! (상대가 이미 행동함)"
+    : T.protect === "all" || (T.protect === "wide" && mv.spread) ? jo(tgt, "은/는") + " 공격으로부터 몸을 지켰다!"
+    : this.accChk.checked && mv.acc > 0 && Math.random() * 100 >= mv.acc ? "그러나 " + tgt + "에게는 맞지 않았다!" : "";
+  if (miss) { msgs.push(miss); selfKo(); return -1; }
+  var r = DamageCalc.run(this.calcSide(S), this.calcSide(T), mv, this.field(T));
+  if (r.error !== null) { msgs.push(r.eff === 0 ? tgt + "에게는 효과가 없는 것 같다… (" + r.error + ")" : r.error); selfKo(); return -1; }
+  var mode = this.rollSel.value, dmg = 0;
+  r.hitRolls.forEach(function (rolls) { dmg += mode === "min" ? Math.min.apply(null, rolls) : mode === "max" ? Math.max.apply(null, rolls) : rolls[Math.floor(Math.random() * rolls.length)]; });
+  var full = T.hp >= T.max, tAb = T.panel.abilSel.value, tItem = T.panel.itemSel.value;
+  var sub = T.sub > 0 && mv.flags.indexOf("s") < 0 && aAb !== "infiltrator";
+  if (this.critChk.checked) msgs.push("급소에 맞았다!");
+  if (r.eff > 1) msgs.push("효과가 굉장했다!"); else if (r.eff < 1) msgs.push("효과가 별로인 듯하다…");
+  if (sub) {
+    dmg = Math.min(T.sub, dmg); T.sub -= dmg;
+    msgs.push("대타가 " + tgt + " 대신 공격을 받았다! (" + dmg + ")");
+    if (T.sub <= 0) { T.sub = 0; msgs.push(tgt + "의 대타는 사라져 버렸다…"); }
+  } else {
+    if (tAb === "disguise" && !T.disguise) { T.disguise = true; dmg = Math.floor(T.max / 8); msgs.push(tgt + "의 탈이 대신 공격을 받았다! (HP 1/8만 줄어듦)"); }
+    if (dmg >= T.hp) {
+      if (T.endure) { dmg = T.hp - 1; msgs.push(jo(tgt, "은/는") + " 공격을 버텼다!"); }
+      else if (full && r.hitRolls.length === 1 && (tAb === "sturdy" || tItem === "focussash")) {
+        dmg = T.hp - 1;
+        if (tAb === "sturdy") msgs.push(jo(tgt, "은/는") + " 옹골참으로 버텼다!");
+        else { msgs.push(jo(tgt, "은/는") + " 기합의띠로 버텼다!"); this.loseItem(T); }
+      }
+    }
+    var raw = dmg;
+    dmg = Math.max(0, Math.min(T.hp, dmg));
+    T.hp -= dmg;
+    msgs.push(tgt + "에게 " + dmg + " 피해 (" + pctOf(dmg, T.max) + (raw > dmg ? " · 계산상 " + raw : "") + ")" + (r.hitRolls.length > 1 ? " · " + r.hitRolls.length + "번 맞았다" : "") + " → 남은 HP " + T.hp + "/" + T.max + ".");
+  }
+  if (BS_DRAIN[mv.id] && dmg > 0 && S.hp < S.max) { var hl = this.healHp(S, Math.max(1, Math.round(dmg * BS_DRAIN[mv.id]))); msgs.push(jo(who, "은/는") + " HP를 " + hl + " 흡수했다!"); }
+  if (BS_RECOIL[mv.id] && dmg > 0 && !guard && aAb !== "rockhead") this.hurt(S, Math.max(1, Math.round(dmg / BS_RECOIL[mv.id])), jo(who, "은/는") + " 반동으로", msgs);
+  if (BS_HPCOST[mv.id] && !guard) this.hurt(S, Math.ceil(S.max / 2), jo(who, "은/는") + " 자신의 HP를 깎아", msgs);
+  if (aItem === "lifeorb" && !guard && !(aAb === "sheerforce" && mv.secondary)) this.hurt(S, Math.floor(S.max / 10), jo(who, "은/는") + " 생명의구슬로", msgs);
+  if (!sub && mv.flags.indexOf("c") >= 0 && !guard && aItem !== "protectivepads") {
+    if (tItem === "rockyhelmet") this.hurt(S, Math.floor(S.max / 6), jo(who, "은/는") + " " + CalcData.itemName("rockyhelmet") + "으로", msgs);
+    if (tAb === "roughskin" || tAb === "ironbarbs") this.hurt(S, Math.floor(S.max / 8), jo(who, "은/는") + " 상대의 " + CalcData.abilityName(tAb) + "으로", msgs);
+  }
+  if (BS_AFTER[mv.id] && S.hp > 0) this.boosts(S, BS_AFTER[mv.id], who, msgs);
+  if (!sub) {
+    var it = T.panel.itemSel.value;
+    if (mv.id === "knockoff" && it && !CalcData.stones[it] && !T.panel.itemSel.disabled && tAb !== "stickyhold") { this.loseItem(T); msgs.push(jo(who, "은/는") + " " + tgt + "의 " + CalcData.itemName(it) + "을(를) 탁 쳐서 떨어뜨렸다!"); }
+    if (mv.id === "fakeout" && T.hp > 0 && !this.acted[T.i] && tAb !== "innerfocus") { T.flinch = true; msgs.push("(" + jo(tgt, "은/는") + " 이번 턴 풀이 죽어 움직일 수 없다)"); }
+    if (T.hp > 0) this.berry(T, msgs);
+  }
+  if ((mv.id === "rapidspin" || mv.id === "mortalspin") && S.hp > 0) {
+    var spun = this.clearHazards(S) || S.seed; S.seed = false;
+    if (spun) msgs.push(jo(who, "은/는") + " 자기 쪽 함정과 씨뿌리기를 날려 버렸다!");
+  }
+  if (T.hp <= 0) {
+    msgs.push(jo(tgt, "은/는") + " 쓰러졌다!");
+    if (S.hp > 0 && (aAb === "moxie" || aAb === "chillingneigh" || aAb === "asoneglastrier")) this.boosts(S, { 1: 1 }, who, msgs);
+    if (S.hp > 0 && (aAb === "grimneigh" || aAb === "asonespectrier")) this.boosts(S, { 3: 1 }, who, msgs);
+    if (T.dbond && S.hp > 0) { S.hp = 0; msgs.push(jo(tgt, "은/는") + " " + jo(who, "을/를") + " 길동무로 데려갔다!"); }
+  }
+  selfKo();
+  if (BS_PIVOT[mv.id]) this.pivotOn(S, msgs);
+  return sub ? 0 : dmg;
 };
 BattleTab.prototype.act = function (S, k) {
   if (this.busy || !this.ready || S.hp <= 0) return;
   var self = this, T = this.sides[1 - S.i], mo = this.getMove(S, k);
-  if (!mo) return;
-  var who = this.label(S), tgt = this.label(T), msgs = [who + "의 " + mo.ko + "!"], hit = 0, dealt = false, tBefore = T.hp, sBefore = S.hp;
-  S.protect = ""; S.endure = false; // 방어·버티기는 자기 다음 행동 전까지
-  function hurt(X, n, why) { n = Math.min(X.hp, n); if (n <= 0) return; X.hp -= n; msgs.push(why + " " + n + " 피해를 입었다!"); }
-  if (mo.mv) {
-    var mv = mo.mv;
-    if (T.hp <= 0) msgs.push("하지만 상대가 없다!");
-    else if (T.protect === "all" || (T.protect === "wide" && mv.spread)) msgs.push(jo(tgt, "은/는") + " 공격으로부터 몸을 지켰다!");
-    else if (this.accChk.checked && mv.acc > 0 && Math.random() * 100 >= mv.acc) msgs.push("그러나 " + tgt + "에게는 맞지 않았다!");
-    else {
-      var r = DamageCalc.run(this.calcSide(S), this.calcSide(T), mv, this.field(T));
-      if (r.error !== null) msgs.push(r.eff === 0 ? tgt + "에게는 효과가 없는 것 같다… (" + r.error + ")" : r.error);
-      else {
-        var mode = this.rollSel.value, dmg = 0;
-        r.hitRolls.forEach(function (rolls) { dmg += mode === "min" ? Math.min.apply(null, rolls) : mode === "max" ? Math.max.apply(null, rolls) : rolls[Math.floor(Math.random() * rolls.length)]; });
-        var full = T.hp >= T.max, tAb = T.panel.abilSel.value, tItem = T.panel.itemSel.value;
-        if (tAb === "disguise" && !T.disguise) { T.disguise = true; dmg = Math.floor(T.max / 8); msgs.push(tgt + "의 탈이 대신 공격을 받았다! (HP 1/8만 줄어듦)"); }
-        if (dmg >= T.hp) {
-          if (T.endure) { dmg = T.hp - 1; msgs.push(jo(tgt, "은/는") + " 공격을 버텼다!"); }
-          else if (full && r.hitRolls.length === 1 && (tAb === "sturdy" || tItem === "focussash")) {
-            dmg = T.hp - 1;
-            if (tAb === "sturdy") msgs.push(jo(tgt, "은/는") + " 옹골참으로 버텼다!");
-            else { msgs.push(jo(tgt, "은/는") + " 기합의띠로 버텼다!"); T.lostItem = tItem; T.panel.itemSel.selectedIndex = 0; T.panel.updateItemPic(); }
-          }
-        }
-        var raw = dmg;
-        dmg = Math.max(0, Math.min(T.hp, dmg));
-        T.hp -= dmg; hit = dmg; dealt = true;
-        if (this.critChk.checked) msgs.push("급소에 맞았다!");
-        if (r.eff > 1) msgs.push("효과가 굉장했다!"); else if (r.eff < 1) msgs.push("효과가 별로인 듯하다…");
-        msgs.push(tgt + "에게 " + dmg + " 피해 (" + pctOf(dmg, T.max) + (raw > dmg ? " · 계산상 " + raw : "") + ")" + (r.hitRolls.length > 1 ? " · " + r.hitRolls.length + "번 맞았다" : "") + " → 남은 HP " + T.hp + "/" + T.max + ".");
-        var aAb = S.panel.abilSel.value, aItem = S.panel.itemSel.value, guard = aAb === "magicguard";
-        if (BS_DRAIN[mv.id] && dmg > 0 && S.hp < S.max) { var hl = Math.min(S.max - S.hp, Math.max(1, Math.round(dmg * BS_DRAIN[mv.id]))); S.hp += hl; msgs.push(jo(who, "은/는") + " HP를 " + hl + " 흡수했다!"); }
-        if (BS_RECOIL[mv.id] && dmg > 0 && !guard && aAb !== "rockhead") hurt(S, Math.max(1, Math.round(dmg / BS_RECOIL[mv.id])), jo(who, "은/는") + " 반동으로");
-        if (BS_HPCOST[mv.id] && !guard) hurt(S, Math.ceil(S.max / 2), jo(who, "은/는") + " 자신의 HP를 깎아");
-        if (aItem === "lifeorb" && !guard && !(aAb === "sheerforce" && mv.secondary)) hurt(S, Math.floor(S.max / 10), jo(who, "은/는") + " 생명의구슬로");
-        if (mv.flags.indexOf("c") >= 0 && !guard && aItem !== "protectivepads") {
-          if (tItem === "rockyhelmet") hurt(S, Math.floor(S.max / 6), jo(who, "은/는") + " " + CalcData.itemName("rockyhelmet") + "으로");
-          if (tAb === "roughskin" || tAb === "ironbarbs") hurt(S, Math.floor(S.max / 8), jo(who, "은/는") + " 상대의 " + CalcData.abilityName(tAb) + "으로");
-        }
-        if (BS_AFTER[mv.id] && S.hp > 0) this.boosts(S, BS_AFTER[mv.id], who, msgs);
-        if (T.hp <= 0) {
-          msgs.push(jo(tgt, "은/는") + " 쓰러졌다!");
-          if (S.hp > 0 && (aAb === "moxie" || aAb === "chillingneigh" || aAb === "asoneglastrier")) this.boosts(S, { 1: 1 }, who, msgs);
-          if (S.hp > 0 && (aAb === "grimneigh" || aAb === "asonespectrier")) this.boosts(S, { 3: 1 }, who, msgs);
-        }
-      }
-    }
-  } else this.statusMove(S, T, mo.ko, who, tgt, msgs);
-  if (S.hp <= 0) msgs.push(jo(who, "은/는") + " 쓰러졌다!");
-  [[T, tBefore], [S, sBefore]].forEach(function (p) { // 파티 배틀: 남은 포켓몬 안내
-    var X = p[0];
-    if (p[1] <= 0 || X.hp > 0 || X.team.length <= 1) return;
-    var left = self.aliveCount(X);
-    if (!left) msgs.push(X.i === 0 ? "내 파티의 포켓몬이 모두 쓰러졌다… 패배! (HP·상태 초기화로 다시)" : "상대 파티의 포켓몬이 모두 쓰러졌다! 승리! (HP·상태 초기화로 다시)");
-    else msgs.push((X.i === 0 ? "내 파티" : "상대 파티") + "에 " + left + "마리 남음 — 팀 아이콘을 눌러 다음 포켓몬을 내보내세요.");
-  });
+  if (!mo || this.why(S, k, mo)) return;
+  var who = this.label(S), tgt = this.label(T), msgs = [], hit = -1, before = this.hps(), can = true, st = S.panel.statusSel.value;
+  S.dbond = false;
+  // 못 움직이는 경우: 풀죽음 · 잠듦 · 마비
+  if (S.flinch) { msgs.push(jo(who, "은/는") + " 풀이 죽어 움직일 수 없었다!"); can = false; }
+  else if (st === "slp") {
+    if (S.sleepN == null) S.sleepN = this.accChk.checked ? 1 + Math.floor(Math.random() * 3) : 2;
+    if (S.sleepN > 0) { S.sleepN--; msgs.push(jo(who, "은/는") + " 쿨쿨 잠들어 있다." + (S.sleepN ? "" : " (다음 행동 때 깨어남)")); can = false; }
+    else { S.sleepN = null; S.panel.statusSel.selectedIndex = 0; msgs.push(jo(who, "은/는") + " 눈을 떴다!"); }
+  } else if (st === "par" && this.accChk.checked && Math.random() < 0.25) { msgs.push(jo(who, "은/는") + " 몸이 저려서 움직일 수 없다!"); can = false; }
+  if (can) {
+    msgs.push(who + "의 " + mo.ko + "!");
+    if (BS_PROTECT.indexOf(mo.ko) < 0 && mo.ko !== "버티기") S.protN = 0;
+    if (mo.mv) hit = this.hitMove(S, T, mo.mv, who, tgt, msgs);
+    else this.statusMove(S, T, mo.ko, who, tgt, msgs);
+    S.lastK = k; S.lastKo = mo.ko;
+    if (/^choice/.test(S.panel.itemSel.value) && S.lock < 0) S.lock = k;
+  }
+  if (before[S.i] > 0 && S.hp <= 0) msgs.push(jo(who, "은/는") + " 쓰러졌다!");
+  this.acted[S.i] = true;
+  this.checkEnd(msgs);
+  this.faintNotes(before, msgs);
   // 기술 이름 먼저, 맞는 순간 HP 바와 나머지 메시지
   this.busy = true;
   this.msg.textContent = msgs[0];
   this.sides.forEach(function (X) { X.moveBox.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); });
-  this.anim(S.mon, mo.mv ? (S.i === 0 ? "lunge-me" : "lunge-foe") : "buff");
+  this.anim(S.mon, can && mo.mv ? (S.i === 0 ? "lunge-me" : "lunge-foe") : "buff");
   setTimeout(function () {
     self.say(msgs);
-    if (dealt) { self.anim(T.mon, "hit"); T.pop.textContent = hit > 0 ? "-" + hit : "0"; self.anim(T.pop, "show"); }
+    if (hit >= 0) { self.anim(T.mon, "hit"); T.pop.textContent = hit > 0 ? "-" + hit : "0"; self.anim(T.pop, "show"); }
     self.sides.forEach(function (X) { self.syncHp(X); });
     self.render();
   }, 300);
@@ -2751,8 +3216,13 @@ BattleTab.prototype.renderBox = function (S) {
   S.baseText = S.hp + " / " + S.max + " (" + p.toFixed(1) + "%)";
   var b = [];
   for (var i = 1; i < 6; i++) { var v = clampInt(S.panel.boostIn[i], -6, 6, 0); if (v) b.push(STAT[i] + (v > 0 ? "+" : "") + v); }
-  if (S.panel.reflect.checked) b.push("리플렉터"); if (S.panel.light.checked) b.push("빛의장막"); if (S.panel.aurora.checked) b.push("오로라베일");
-  if (this.twChk[S.i].checked) b.push("순풍"); if (S.protect) b.push(S.protect === "wide" ? "와이드가드" : "방어 중"); if (S.endure) b.push("버티기");
+  var f = S.fx, turns = function (n) { return n ? " " + n + "턴" : ""; };
+  ["reflect", "light", "aurora"].forEach(function (k) { if (S.panel[k].checked) b.push(WALL_KO[k] + turns(f.walls[k])); });
+  if (this.twChk[S.i].checked) b.push("순풍" + turns(f.tw)); if (S.protect) b.push(S.protect === "wide" ? "와이드가드" : "방어 중"); if (S.endure) b.push("버티기");
+  if (S.sub) b.push("대타 " + S.sub); if (S.seed) b.push("씨뿌리기"); if (S.curse) b.push("저주"); if (S.yawn) b.push("하품");
+  if (S.perish) b.push("멸망 " + Math.min(3, S.perish)); if (S.taunt) b.push("도발" + turns(S.taunt)); if (S.enc) b.push("앙코르" + turns(S.enc.n));
+  var lk = this.lockOf(S), lm = lk >= 0 ? this.getMove(S, lk) : null; if (lm) b.push("고정: " + lm.ko);
+  if (f.rocks) b.push("스텔스록"); if (f.spikes) b.push("압정×" + f.spikes); if (f.tspikes) b.push("독압정×" + f.tspikes); if (f.web) b.push("끈적끈적네트"); if (f.wish) b.push("소원");
   S.boostEl.textContent = b.join(" · ");
   S.mon.classList.toggle("down", S.hp <= 0);
   this.preview(S, null);
@@ -2761,7 +3231,9 @@ BattleTab.prototype.renderMoves = function (S) {
   var self = this, T = this.sides[1 - S.i], a = this.calcSide(S), d = this.calcSide(T), f = this.field(T);
   clear(S.moveHead).appendChild(document.createTextNode((S.i === 0 ? "내 " : "상대 ") + S.form.name + "의 기술 → " + (S.i === 0 ? "상대 " : "") + T.form.name +
     (S.hp <= 0 ? (this.aliveCount(S) ? " — 쓰러짐 (위 팀에서 교체)" : " — 쓰러져서 쓸 수 없음")
-      : T.hp <= 0 ? (this.aliveCount(T) ? " — 상대가 쓰러짐 (상대 팀에서 다음 포켓몬 선택)" : " — 상대가 쓰러짐 (HP·상태 초기화로 다시)") : "")));
+      : S.pivot && this.benchAlive(S) > 0 ? " — 위 팀에서 교체할 포켓몬을 고르세요"
+      : T.hp <= 0 ? (this.aliveCount(T) ? " — 상대가 쓰러짐 (상대 팀에서 다음 포켓몬 선택)" : " — 상대가 쓰러짐 (HP·상태 초기화로 다시)")
+      : this.acted[S.i] ? " — 이번 턴 행동 끝 (반대쪽 기술을 고르거나 ⏭ 턴 넘기기)" : "")));
   clear(S.moveBox);
   for (var k = 0; k < 4; k++) {
     var mo = this.getMove(S, k), btn, r = null;
@@ -2781,14 +3253,16 @@ BattleTab.prototype.renderMoves = function (S) {
         kids.push(h("div", { class: "left" }, "남는 HP " + (lo === hi ? lo : lo + "~" + hi) + " · " + r.ko));
       }
       btn = h("button", { class: "cdl-mv" + (r.error === null && r.minTotal >= T.hp ? " ko" : ""), style: "--t:" + TYPE_COLOR[mv.type] }, kids);
-      btn.disabled = S.hp <= 0 || T.hp <= 0 || this.busy;
+      btn.disabled = S.hp <= 0 || T.hp <= 0 || this.busy || !!this.why(S, k, mo);
     } else {
       var ty = statusMoveType(mo.ko);
       btn = h("button", { class: "cdl-mv st", style: "--t:" + TYPE_COLOR[ty] }, [
         h("div", { class: "top" }, [h("b", null, mo.ko), typeChip(ty), h("span", { class: "cls" }, "변화")]),
         h("div", { class: "left" }, describeStatusMove(mo.ko))]);
-      btn.disabled = S.hp <= 0 || this.busy;
+      btn.disabled = S.hp <= 0 || this.busy || !!this.why(S, k, mo);
     }
+    var nw = S.hp > 0 ? this.why(S, k, mo) : "";
+    if (nw && nw !== "이번 턴 행동 끝" && nw !== "상대 교체 대기") { btn.title = nw; btn.appendChild(h("div", { class: "left" }, "🔒 " + nw)); }
     (function (kk, rr) {
       btn.addEventListener("click", function () { self.act(S, kk); });
       btn.addEventListener("mouseenter", function () { self.preview(T, rr); });
@@ -2804,7 +3278,9 @@ BattleTab.prototype.render = function () {
   var self = this, w = this.weatherSel.value, t = this.terrainSel.value;
   this.stage.className = "cdl-stage" + (w ? " w-" + w : "") + (t ? " t-" + t : "");
   clear(this.tags);
-  [w ? WEATHER_KO[w] : "", t ? TERRAIN_KO[t] : "", this.trChk.checked ? "트릭룸" : "", this.fmtSel.value === "D" ? "더블" : "싱글"].filter(Boolean)
+  var tm = this.tm, left = function (n) { return n ? " " + n + "턴" : ""; };
+  [this.turn + "턴째", w ? WEATHER_KO[w] + left(tm.w && tm.w.v === w ? tm.w.n : 0) : "", t ? TERRAIN_KO[t] + left(tm.t && tm.t.v === t ? tm.t.n : 0) : "",
+    this.trChk.checked ? "트릭룸" + left(tm.tr) : "", this.fmtSel.value === "D" ? "더블" : "싱글"].filter(Boolean)
     .forEach(function (x) { self.tags.appendChild(h("span", null, x)); });
   this.sides.forEach(function (S) { self.renderBox(S); self.renderTeam(S); self.renderMoves(S); });
   var A = this.sides[0], B = this.sides[1], sa = this.speed(A), sb = this.speed(B), tr = this.trChk.checked;
@@ -3096,9 +3572,11 @@ function selfTest() {
     if (slot < 0) bad("배틀: 쓸 수 있는 공격기 없음");
     else { var hb = BB.hp; bt.act(BA, slot); bt.busy = false; if (BB.hp !== Math.max(0, hb - rq.minTotal)) bad("배틀: 피해 " + (hb - BB.hp) + " ≠ 최저 " + rq.minTotal); }
     BB.hp = 7; if (bt.calcSide(BB).curHp() !== 7) bad("배틀: 남은 HP 전달");
+    for (var bz = 1; bz < 6; bz++) BA.panel.boostIn[bz].value = 0;
+    BA.panel.abilSel.value = ""; bt.terrainSel.value = "";
     bt.statusMove(BA, BB, "칼춤", "a", "b", []); if (BA.panel.boostIn[1].value != 2) bad("배틀: 칼춤 공격+2");
     bt.statusMove(BA, BB, "껍질깨기", "a", "b", []); if (!(BA.panel.boostIn[1].value == 4 && BA.panel.boostIn[2].value == -1 && BA.panel.boostIn[5].value == 2)) bad("배틀: 껍질깨기");
-    BB.hp = BB.max; BB.protect = ""; BB.panel.statusSel.selectedIndex = 0;
+    BB.hp = BB.max; BB.protect = ""; BB.sub = 0; BB.panel.statusSel.selectedIndex = 0;
     bt.statusMove(BA, BB, "도깨비불", "a", "b", []);
     if ((BB.form.types.indexOf(1) >= 0) !== (BB.panel.statusSel.value === "")) bad("배틀: 도깨비불 화상");
     bt.reset(); if (!(BA.hp === BA.max && BB.hp === BB.max && BA.panel.boostIn[1].value == 0 && BB.panel.statusSel.value === "")) bad("배틀: 초기화");
@@ -3117,7 +3595,8 @@ function selfTest() {
     if (!(BA.team.length === 6 && BB.team.length === 6 && BA.deck === dkA && BB.deck.format === "S" && BA.team[0].m.name === dkA.picks[0] && BA.team[0].pick && bt.fmtSel.value === "S")) bad("파티 배틀: 등록");
     BA.hp = 5; bt.switchTo(BA, 1);
     if (!(BA.active === 1 && BA.team[0].snap.hp === 5 && BA.hp === BA.max && BA.form === CalcData.formFor(BA.team[1].m))) bad("파티 배틀: 교체");
-    bt.switchTo(BA, 0); if (!(BA.active === 0 && BA.hp === 5)) bad("파티 배틀: 돌아왔을 때 HP 유지");
+    bt.switchTo(BA, 0); if (BA.active !== 1) bad("턴: 이미 행동했는데 또 교체됨");
+    bt.skipTurn(); bt.switchTo(BA, 0); if (!(BA.active === 0 && BA.hp === 5)) bad("파티 배틀: 돌아왔을 때 HP 유지");
     BA.hp = 0; bt.switchTo(BA, 2); bt.switchTo(BA, 0);
     if (!(BA.active === 2 && bt.aliveCount(BA) === 5)) bad("파티 배틀: 쓰러진 포켓몬 교체 막기");
     bt.reset(); bt.switchTo(BA, 0); if (!(BA.active === 0 && BA.hp === BA.max)) bad("파티 배틀: 초기화 후 벤치 HP");
@@ -3125,6 +3604,63 @@ function selfTest() {
     if (!(BB.deck !== oldFoe && BB.team.length === 6 && BB.active === 0 && BA.deck === dkA)) bad("파티 배틀: 상대 파티 랜덤");
     var foeDeck = BB.deck; bt.swap(); if (!(BA.deck === foeDeck && BB.deck === dkA)) bad("파티 배틀: 자리 바꾸기");
     bt.openDeck(dkB, null); if (!(bt.fmtSel.value === "D" && BB.deck.format === "D" && BA.team.length === 6)) bad("파티 배틀: 더블");
+    // 턴 진행: 양쪽 행동 → 턴 끝 / 턴 끝 처리 / 등장 특성 / 함정 / 구애 고정 / 잠듦 / 속이기 / 방어
+    var tt = new BattleTab(), TA = tt.sides[0], TB = tt.sides[1], tmsg = [];
+    function pickForm(ab) { return CalcData.forms.filter(function (fm) { return fm.abilities.indexOf(ab) >= 0; })[0]; }
+    function plain(X, fm) { X.panel.setForm(fm); tt.initSide(X, null); X.panel.abilSel.value = ""; X.panel.itemSel.selectedIndex = 0; X.panel.statusSel.selectedIndex = 0; for (var q2 = 1; q2 < 6; q2++) X.panel.boostIn[q2].value = 0; X.max = X.panel.toSide().maxHp(); X.hp = X.max; }
+    function slotOf(X, ko) { var mv = CalcData.moveByKo[ko]; for (var q3 = 0; q3 < 4; q3++) if (mv ? X.moveSels[q3].value === "m:" + mv.idx : X.moveSels[q3].value === "s:" + ko) return q3; return -1; }
+    function force(X, k, ko) { var mv = CalcData.moveByKo[ko]; var sl = X.moveSels[k]; if (!selectValue(sl, mv ? "m:" + mv.idx : "s:" + ko)) { opt(sl, ko, mv ? "m:" + mv.idx : "s:" + ko); selectValue(sl, mv ? "m:" + mv.idx : "s:" + ko); } }
+    tt.open(mt[0], mt[1], "S"); tt.rollSel.value = "min";
+    var fGar = CalcData.formByKey.garchomp, fDrought = pickForm("drought"), fIntim = pickForm("intimidate");
+    plain(TA, fGar); plain(TB, fGar); tt.weatherSel.value = ""; tt.trChk.checked = false; tt.freshBattle();
+    force(TA, 0, "지진"); force(TB, 0, "지진"); force(TA, 1, "방어"); force(TB, 1, "칼춤");
+    tt.act(TA, 0); tt.busy = false; if (tt.turn !== 1 || !tt.acted[0]) bad("턴: 한쪽만 행동했는데 턴이 끝남");
+    var hb0 = TB.hp; tt.act(TA, 0); tt.busy = false; if (TB.hp !== hb0) bad("턴: 같은 턴에 두 번 행동");
+    tt.act(TB, 1); tt.busy = false; if (!(tt.turn === 2 && !tt.acted[0] && !tt.acted[1])) bad("턴: 양쪽 행동 후 턴 끝 " + tt.turn);
+    tt.act(TA, 1); tt.busy = false; var ha0 = TA.hp; tt.act(TB, 0); tt.busy = false;
+    if (TA.hp !== ha0) bad("턴: 방어가 공격을 못 막음");
+    if (TA.protect !== "" || tt.turn !== 3) bad("턴: 방어가 턴 끝에 안 풀림");
+    tt.act(TA, 1); tt.busy = false; if (TA.protect !== "") bad("턴: 방어 연속 사용 성공(확률 판정 끔)");
+    tt.skipTurn();
+    // 화상·먹다남은음식
+    selectValue(TA.panel.statusSel, "brn"); TA.hp = TA.max; selectValue(TB.panel.itemSel, "leftovers"); TB.hp = TB.max - 50;
+    tt.skipTurn();
+    if (TA.hp !== TA.max - Math.max(1, Math.floor(TA.max / 16))) bad("턴 끝: 화상 피해 " + (TA.max - TA.hp));
+    if (TB.hp !== TB.max - 50 + Math.floor(TB.max / 16)) bad("턴 끝: 먹다남은음식 회복");
+    TA.panel.statusSel.selectedIndex = 0; TB.panel.itemSel.selectedIndex = 0;
+    // 날씨 남은 턴
+    force(TA, 2, "비바라기"); tt.act(TA, 2); tt.busy = false;
+    if (!(tt.weatherSel.value === "rain" && tt.tm.w && tt.tm.w.n === 5)) bad("턴: 비바라기 5턴");
+    for (var wt = 0; wt < 5; wt++) tt.skipTurn();
+    if (tt.weatherSel.value !== "") bad("턴: 비가 5턴 뒤에 안 그침");
+    // 잠듦: 확률 판정 끄면 2턴 못 움직이고 3번째에 깨어남
+    tt.setStatus(TA, "slp", tmsg); var hz0 = TB.hp;
+    tt.act(TA, 0); tt.busy = false; tt.skipTurn(); tt.act(TA, 0); tt.busy = false; tt.skipTurn();
+    if (TB.hp !== hz0 || TA.panel.statusSel.value !== "slp") bad("턴: 잠든 포켓몬이 움직임");
+    tt.act(TA, 0); tt.busy = false; tt.skipTurn();
+    if (TB.hp >= hz0 || TA.panel.statusSel.value !== "") bad("턴: 3번째 행동에 안 깨어남");
+    // 구애 고정
+    TB.hp = TB.max; selectValue(TA.panel.itemSel, "choicescarf"); tt.act(TA, 0); tt.busy = false;
+    if (tt.why(TA, 1, tt.getMove(TA, 1)) !== "이번 턴 행동 끝") bad("턴: 행동 끝 표시"); tt.skipTurn();
+    if (tt.why(TA, 1, tt.getMove(TA, 1)) !== "구애 고정" || tt.why(TA, 0, tt.getMove(TA, 0)) !== "") bad("턴: 구애 고정");
+    TA.panel.itemSel.selectedIndex = 0; if (tt.why(TA, 1, tt.getMove(TA, 1)) !== "") bad("턴: 도구가 없는데 고정");
+    // 속이기: 나온 첫 턴에만
+    force(TA, 3, "속이기"); TB.hp = TB.max; clearVol(TA);
+    tt.act(TA, 3); tt.busy = false;
+    if (!(TB.hp < TB.max && TB.flinch)) bad("턴: 속이기 첫 턴");
+    tt.act(TB, 0); tt.busy = false; if (TB.flinch || tt.turn < 2) bad("턴: 풀죽음 처리");
+    var hfb = TB.hp; tt.act(TA, 3); tt.busy = false; if (TB.hp !== hfb) bad("턴: 속이기가 두 번째 턴에도 맞음");
+    tt.skipTurn();
+    // 등장 특성: 가뭄 → 쾌청 5턴, 위협 → 공격-1
+    if (fDrought) { plain(TA, fDrought); selectValue(TA.panel.abilSel, "drought"); tt.weatherSel.value = ""; tt.enter(TA, tmsg); if (!(tt.weatherSel.value === "sun" && tt.tm.w.n === (TA.panel.itemSel.value === "heatrock" ? 8 : 5))) bad("등장: 가뭄"); }
+    if (fIntim) { plain(TA, fIntim); selectValue(TA.panel.abilSel, "intimidate"); plain(TB, fGar); tt.enter(TA, tmsg); if (+TB.panel.boostIn[1].value !== -1) bad("등장: 위협"); }
+    // 파티 배틀: 스텔스록을 깔고 교체해 들어오면 상성만큼 피해
+    tt.openDeck(new DeckBuilder("S").next(), new DeckBuilder("S").next());
+    TB.fx.rocks = true; var nk = 1, before0 = tt.memberHp(TB, nk)[1];
+    tt.switchTo(TB, nk);
+    var re = TB.form.types.reduce(function (p, x) { return p * eff(12, x); }, 1);
+    if (TB.panel.abilSel.value !== "magicguard" && tt.log.firstChild.textContent.indexOf("뾰족한 바위에 찔려 " + Math.max(1, Math.floor(TB.max * re / 8)) + " 피해") < 0) bad("함정: 스텔스록 피해 " + tt.log.firstChild.textContent);
+    if (!tt.acted[1]) bad("턴: 살아 있는 상태에서 교체는 행동");
     for (var g = 0; g < 120; g++) {
       bt.busy = false;
       var X = bt.sides[g % 2];
@@ -3134,7 +3670,7 @@ function selfTest() {
     }
     bt.busy = false;
   } catch (e) { bad("배틀 오류: " + e.message); }
-  if (fail === bbefore) log.push("ok   배틀 시뮬레이터 최저 난수 = 계산기 최저 피해 · 변화기·초기화·자리 바꾸기 정상 · 파티 배틀(교체·상대 파티 랜덤) 정상 · 행동 " + acts + "회");
+  if (fail === bbefore) log.push("ok   배틀 시뮬레이터 최저 난수 = 계산기 최저 피해 · 변화기·초기화·자리 바꾸기 정상 · 파티 배틀(교체·상대 파티 랜덤) 정상 · 턴 진행(턴 끝 화상·먹다남은음식·날씨 5턴·방어·잠듦·구애 고정·속이기·가뭄·위협·스텔스록) 정상 · 행동 " + acts + "회");
   log.push(fail ? "[self-test] FAIL " + fail + "건" : "[self-test] PASS");
   return log.join("\n");
 }
