@@ -4640,16 +4640,20 @@ function mount() {
   clear(host).appendChild(root);
   // 블로그 테마의 overflow:hidden 은 탭 고정(sticky)을 막음 → 똑같이 잘라 주는 clip 으로 (스크롤 영역을 만들지 않음)
   // (테마 CSS가 늦게 적용될 수 있어 페이지 로드 뒤에도 한 번 더)
+  // (테마가 글을 늦게 옮기거나 CSS를 늦게 적용할 수 있어 로드 뒤·스크롤할 때도 확인하고, 적용되면 그만)
+  var clipped = false;
   function unclip() {
-    if (!(window.CSS && CSS.supports && CSS.supports("overflow", "clip"))) return;
-    for (var an = host.parentElement; an && an !== document.body && an !== document.documentElement; an = an.parentElement) {
+    if (clipped || !(window.CSS && CSS.supports && CSS.supports("overflow", "clip"))) return;
+    for (var an = root.parentElement; an && an !== document.body && an !== document.documentElement; an = an.parentElement) {
       var cs = getComputedStyle(an);
-      if (cs.overflowY === "hidden" && cs.overflowX === "hidden") an.setAttribute("data-cdl-clip", "");
+      if (cs.overflowY === "hidden" && cs.overflowX === "hidden") { an.setAttribute("data-cdl-clip", ""); clipped = true; }
     }
+    if (clipped) window.removeEventListener("scroll", unclip);
   }
   unclip();
   if (document.readyState !== "complete") window.addEventListener("load", unclip);
-  setTimeout(unclip, 1500);
+  window.addEventListener("scroll", unclip, { passive: true });
+  setTimeout(unclip, 1500); setTimeout(unclip, 5000);
   App.show("deck");
 }
 
