@@ -90,8 +90,20 @@ Mon.prototype.setKey = function () { return this.speciesId + "|" + this.name + "
 Mon.prototype.typeText = function () { return this.typeIdx.map(function (t) { return TYPE_KO[t]; }).join("·"); };
 Mon.prototype.has = function (t) { return this.tags.has(t); };
 Mon.prototype.offensive = function () { return this.style !== "D"; };
-Mon.prototype.weather = function () { var r = null; this.tags.forEach(function (t) { if (r === null && t[0] === "W") r = t.slice(1); }); return r; };
-Mon.prototype.abuses = function () { var r = null; this.tags.forEach(function (t) { if (r === null && t[0] === "A") r = t.slice(1); }); return r; };
+// 날씨: 메가진화로 바뀐 특성(맹화→가뭄, 저주받은바디→눈퍼뜨리기 등)을 기준으로. 태그는 원래 특성·날씨 기술에서 온 것
+var WEATHER_AB = { "가뭄": "sun", "잔비": "rain", "모래날림": "sand", "눈퍼뜨리기": "snow", "진홍빛고동": "sun" };
+var ABUSER_AB = { "엽록소": "sun", "선파워": "sun", "플라워기프트": "sun", "고대활성": "sun", "쓱쓱": "rain", "젖은접시": "rain", "촉촉바디": "rain",
+  "모래헤치기": "sand", "모래의힘": "sand", "모래숨기": "sand", "눈치우기": "snow", "아이스바디": "snow", "눈숨기": "snow" };
+Mon.prototype.weather = function () {
+  var a = WEATHER_AB[this.activeAbility()]; if (a) return a;
+  var r = null; this.tags.forEach(function (t) { if (r === null && t[0] === "W") r = t.slice(1); });
+  return r !== null && WEATHER_AB[this.ability.split("→")[0]] && this.ability.indexOf("→") >= 0 ? null : r;  // 메가진화로 날씨 특성을 잃으면 제외
+};
+Mon.prototype.abuses = function () {
+  var a = ABUSER_AB[this.activeAbility()]; if (a) return a;
+  if (this.ability.indexOf("→") >= 0) return null;  // 수혜 태그는 원래 특성에서 온 것 → 메가진화 후엔 없음
+  var r = null; this.tags.forEach(function (t) { if (r === null && t[0] === "A") r = t.slice(1); }); return r;
+};
 Mon.prototype.spText = function () { var p = []; for (var i = 0; i < 6; i++) if (this.sp[i] !== 0) p.push(STAT[i] + " " + this.sp[i]); return p.join(" · "); };
 
 // ───────────── 로스터 ─────────────
@@ -198,27 +210,53 @@ var Roles = {
   order: function (d) {
     var o = [];
     d.picks.forEach(function (n) { d.team.forEach(function (m) { if (m.name === n && m !== d.ace && o.indexOf(m) < 0) o.push(m); }); });
-    o.push(d.ace);
+    o.push(d.ace); o.n = o.length;  // 앞 n마리 = 선출
     d.team.forEach(function (m) { if (o.indexOf(m) < 0) o.push(m); });
     o.ace = d.ace;
     return o;
   },
   aceHazard: function (m, ctx) { return !!ctx && ctx.ace === m && m.has("H") && !Roles.hazardBy(m, ctx); },
-  describe: function (m, ctx, noH) {
+  // 트릭룸은 켠 상태에서 또 쓰면 풀림 → 앞 순서 동료가 이미 맡으면 예비 요원
+  roomBy: function (m, ctx) {
+    if (!ctx || !m.has("T")) return null;
+    for (var i = 0; i < ctx.length && ctx[i] !== m; i++) if (ctx[i].has("T") && ctx[i] !== ctx.ace) return ctx[i];
+    return null;
+  },
+  // 트릭룸 파티에서 상대를 느리게 하거나(얼어붙은바람 등) 순풍을 켜면 트릭룸과 반대로 작용
+  speedClash: function (m, ctx) { return !!ctx && !m.has("T") && (m.has("Q") || m.hasMove("순풍")) && ctx.slice(0, ctx.n || ctx.length).some(function (o) { return o !== m && o.has("T"); }); },
+  // 파티의 주 날씨: 에이스가 까는 날씨, 없으면 수혜 동료가 있는 날씨
+  mainWeather: function (team, ace) {
+    if (ace && ace.weather() !== null) return ace.weather();
+    for (var i = 0; i < team.length; i++) { var w = team[i].weather(); if (w !== null && team.some(function (o) { return o !== team[i] && o.abuses() === w; })) return w; }
+    return null;
+  },
+  // 이 포켓몬의 날씨가 파티의 주 날씨와 반대인지(같이 내면 서로 덮어씀)
+  weatherClash: function (m, ctx) {
+    if (!ctx || m.weather() === null) return null;
+    var w = Roles.mainWeather(ctx, ctx.ace);
+    return w !== null && w !== m.weather() ? w : null;
+  },
+  // mode: 없음 = 보통, "core" = 공격·받이 역할만(날씨·더블 보조·설치·트릭룸 제외), "plain" = 에이스 처리 없이
+  // 에이스는 파티의 화력·마무리 담당이라 보조 일(날씨·속이기·스피드 조절·설치 등)은 '겸용'으로 덧붙임
+  describe: function (m, ctx, mode) {
     function key(tag, fb) { return m.keyMoves[tag] !== undefined ? m.keyMoves[tag] : fb; }
-    if (!noH && Roles.aceHazard(m, ctx)) return Roles.describe(m, ctx, true) + "(" + key("H", "설치기") + " 겸용)";
-    if (m.weather() !== null) return Roles.weatherKo(m.weather()) + " 깔기";
-    if (m.format === "D") {
-      if (m.has("T")) return key("T", "트릭룸") + " 시동";
+    if (!mode && ctx && ctx.ace === m) {
+      var core = Roles.describe(m, ctx, "core"), plain = Roles.describe(m, ctx, "plain");
+      return core === plain ? core : core + "(" + plain + " 겸용)";
+    }
+    var full = mode !== "core";
+    if (full && m.weather() !== null && !Roles.weatherClash(m, ctx)) return Roles.weatherKo(m.weather()) + " 깔기";
+    if (full && m.format === "D") {
+      if (m.has("T")) return key("T", "트릭룸") + (Roles.roomBy(m, ctx) ? " 예비" : " 시동");
       if (m.has("Y")) return jo(key("Y", "공격 유도"), "으로/로") + " 아군 보호";
-      if (m.hasMove("순풍")) return "순풍 스피드 조절";
+      if (m.hasMove("순풍") && !Roles.speedClash(m, ctx)) return "순풍 스피드 조절";
       if (m.has("F")) return "속이기 견제" + (m.has("I") ? "·위협" : "");
       if (m.has("I")) return "위협 물리 견제";
-      if (m.has("Q")) return key("Q", "스피드 조절") + " 스피드 조절";
+      if (m.has("Q") && !Roles.speedClash(m, ctx)) return key("Q", "스피드 조절") + " 스피드 조절";
       if (m.has("G") && m.offensive()) return "범위기 화력";
     }
-    if (m.has("H") && !noH && !Roles.hazardBy(m, ctx)) return key("H", "설치기") + " 설치";
-    if (m.has("T")) return key("T", "트릭룸") + " 시동";
+    if (full && m.has("H") && !Roles.hazardBy(m, ctx)) return key("H", "설치기") + " 설치";
+    if (full && m.has("T")) return key("T", "트릭룸") + (Roles.roomBy(m, ctx) ? " 예비" : " 시동");
     if (m.has("S") && m.offensive()) return key("S", "랭크업") + " 후 스위핑";
     if (m.item === "구애스카프") return "구애스카프 선공";
     if (m.item === "구애머리띠" || m.item === "구애안경") return m.item + " 화력";
@@ -226,8 +264,8 @@ var Roles = {
     if (m.has("R") && !m.offensive()) return key("R", "회복") + " 회복 받이";
     if (m.has("S")) return key("S", "랭크업") + " 굳히기";
     if (m.has("V")) return key("V", "변화기") + " 견제";
-    if (m.item === "기합의띠") return "기합의띠 선봉";
-    if (m.isMega) return "메가진화 에이스";
+    if (m.item === "기합의띠") return "기합의띠 " + (m.format === "D" ? "선발" : "선봉");
+    if (m.isMega) return ctx && ctx.ace && ctx.ace !== m ? "메가진화 " + (m.offensive() ? "화력" : "받이") : "메가진화 에이스";
     return m.offensive() ? "화력 압박" : "내구 받이";
   }
 };
@@ -363,16 +401,13 @@ DeckBuilder.prototype.build = function () {
   }
   return dbl ? describeDoubles(team, ace) : describeSingles(team, ace);
 };
-function partyType(team) {
-  for (var i = 0; i < team.length; i++) {
-    var m = team[i], w = m.weather();
-    if (w !== null && team.some(function (o) { return o !== m && o.abuses() === w; })) return Roles.weatherKo(w) + " 파티";
-  }
-  return null;
+function partyType(team, ace) {
+  var w = Roles.mainWeather(team, ace);
+  return w !== null && team.some(function (o) { return o.abuses() === w && o.weather() !== w; }) ? Roles.weatherKo(w) + " 파티" : null;
 }
 function coverCount(ace, m) { return R18().filter(function (a) { return ace.weak[a] > 1 && m.weak[a] < 1; }).length; }
 function describeDoubles(team, ace) {
-  var type = partyType(team);
+  var type = partyType(team, ace);
   if (type === null && team.some(function (m) { return m.has("T"); })) type = "트릭룸";
   if (type === null && team.some(function (m) { return m.hasMove("순풍"); })) type = "순풍";
   if (type === null) type = team.filter(function (m) { return m.offensive(); }).length >= 5 ? "공격형" : "밸런스";
@@ -381,7 +416,7 @@ function describeDoubles(team, ace) {
   var partner = null;
   if (type === "트릭룸") partner = find(function (m) { return m.has("T"); });
   if (!partner && type === "순풍") partner = find(function (m) { return m.hasMove("순풍"); });
-  if (!partner && type.endsWith("파티")) partner = find(function (m) { return m.weather() !== null; });
+  if (!partner && type.endsWith("파티")) { var pw = Roles.mainWeather(team, ace); partner = find(function (m) { return m.weather() === pw; }); }
   if (!partner) partner = find(function (m) { return m.has("F"); }) || find(function (m) { return m.has("Y"); }) || find(function (m) { return m.has("Q") || m.has("T"); }) || find(function (m) { return m.has("I"); }) ||
     orderBy(others, [[function (m) { return Data.byId[m.speciesId].stats[5]; }, true]])[0];
   var rest = others.filter(function (m) { return m !== partner; });
@@ -399,7 +434,7 @@ function describeDoubles(team, ace) {
   };
 }
 function describeSingles(team, ace) {
-  var type = partyType(team);
+  var type = partyType(team, ace);
   if (type === null && team.some(function (m) { return m.has("T"); })) type = "트릭룸";
   if (type === null) { var off = team.filter(function (m) { return m.offensive(); }).length; type = off >= 5 ? "공격형" : off <= 2 ? "내구형" : "밸런스"; }
   var others = team.filter(function (m) { return m !== ace; });
@@ -580,8 +615,11 @@ var Explain = (function () {
       u.push("투입 타이밍: 상대의 " + typesKo(immune.concat(quarter)) + " 기술을 " + (immune.length ? "무효" : "") + (immune.length && quarter.length ? "·" : "") + (quarter.length ? "1/4" : "") + "로 받으므로, 그 기술을 읽고 교체로 넣기");
     else if (half.length) u.push("투입 타이밍: " + typesKo(half) + " 기술을 반감으로 받으며 교체 투입");
     var it = m.item;
-    if (m.isMega) u.push("메가진화: 등장한 턴에 바로 메가진화(그 턴부터 메가 능력치·특성). 팀에서 메가는 이 포켓몬 하나");
-    else if (it === "기합의띠") u.push("기합의띠: HP가 가득하면 한 방은 버팀 → 선봉으로 내서 할 일을 확실히. 스텔스록·연속기·날씨 피해를 받으면 띠가 무력해지니 주의");
+    var megas = ctx ? ctx.filter(function (o) { return o.isMega; }) : [m];
+    if (m.isMega && megas.length > 1) u.push("메가진화: 팀에 메가스톤이 " + megas.length + "개(" + names(megas) + ")지만 배틀 중 메가진화는 1마리만 — " +
+      (ctx.ace === m ? "기본은 이 포켓몬을 메가진화" : ctx.ace && ctx.ace.isMega ? "기본은 에이스 " + jo(ctx.ace.name, "을/를") + " 메가진화하므로, 에이스를 선출하지 않았거나 이미 쓰러졌을 때 메가진화" : "선출한 메가 중 한 마리만 메가진화") + "(등장한 턴에 바로 메가진화)");
+    else if (m.isMega) u.push("메가진화: 등장한 턴에 바로 메가진화(그 턴부터 메가 능력치·특성). 팀에서 메가는 이 포켓몬 하나");
+    else if (it === "기합의띠") u.push("기합의띠: HP가 가득하면 한 방은 버팀 → " + (m.format === "D" ? "선발" : "선봉") + "으로 내서 할 일을 확실히. 스텔스록·연속기·날씨 피해를 받으면 띠가 무력해지니 주의");
     else if (it.indexOf("구애") === 0) u.push(it + ": 처음 고른 기술로 고정 → 대면 상대를 확실히 치는 기술이나 상대 교체를 읽은 기술을 고르고, 불리해지면 교체로 고정을 풂");
     else if (it === "돌격조끼") u.push("돌격조끼: 특수 공격을 받아내며 공격기로 반격(변화기 불가). 특수 공격수 앞에 교체로 넣기 좋음");
     else if (it === "생명의구슬") u.push("생명의구슬: 공격마다 HP가 줄어 오래 버티기보다 빠르게 치고 빠지는 운용");
@@ -592,13 +630,19 @@ var Explain = (function () {
     else if (it === "울퉁불퉁멧") u.push("울퉁불퉁멧: 접촉 물리 공격수 앞에 넣어 공격할 때마다 반동을 줌");
     else if (it.length) { var nn = note(Notes.it, it); if (nn) u.push(it + ": " + nn); }
     var k = m.keyMoves, v;
-    if (m.weather() !== null) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 수혜 동료가 날씨 안에서 활약하도록 먼저 내고, 날씨가 끝나기 전에 교체로 다시 깔 수 있게 남겨두기");
+    var clash = Roles.weatherClash(m, ctx);
+    var mode = clash && ctx ? ctx.filter(function (o) { return o !== m && o.abuses() === m.weather(); }) : [];
+    if (mode.length) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — " + jo(names(mode), "과/와") + " 함께 쓰는 두 번째 날씨 플랜(" + Roles.weatherKo(m.weather()) + " 모드). 파티의 " + jo(Roles.weatherKo(clash), "과/와") + " 반대라 같이 내면 나중에 발동한 날씨만 남으므로, 상대에 맞춰 한쪽 모드로 선출");
+    else if (clash) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 파티의 " + jo(Roles.weatherKo(clash), "과/와") + " 반대라 같이 내면 나중에 발동한 날씨만 남음. " + Roles.weatherKo(clash) + "이 필요한 동안 교체로 들어오면 날씨를 지우니 주의하고, 상대 날씨를 덮어쓸 때 활용");
+    else if (m.weather() !== null) u.push("날씨: 등장 즉시 " + Roles.weatherKo(m.weather()) + " — 수혜 동료가 날씨 안에서 활약하도록 먼저 내고, 날씨가 끝나기 전에 교체로 다시 깔 수 있게 남겨두기");
     if (m.abuses() !== null) u.push("날씨 수혜: " + Roles.weatherKo(m.abuses()) + " 아래에서 " + m.activeAbility() + " 발동 — 날씨를 까는 동료 뒤에 내기");
     var hz = Roles.hazardBy(m, ctx);
     if ((v = k.H) !== undefined && hz) u.push("설치: " + jo(v, "은/는") + " " + jo(hz.name, "이/가") + " 먼저 깖 — 한 번만 깔리므로 평소엔 공격·교체에 턴을 쓰고, 상대가 치웠거나 " + jo(hz.name, "이/가") + " 못 깔았을 때만 사용");
     else if ((v = k.H) !== undefined && Roles.aceHazard(m, ctx)) u.push("설치: 에이스라 " + jo(v, "은/는") + " 덤 — 늦게 나와 마무리하는 역할이므로 설치에 턴을 쓰기보다 공격 우선. 상대가 교체할 것이 뻔한 안전한 턴에만 깔기");
-    else if ((v = k.H) !== undefined) u.push("설치: 선봉이나 상대가 교체하는 턴에 " + v + " → 이후 상대가 교체로 들어올 때마다 " + (v === "끈적끈적네트" ? "스피드 1랭크 하락" : v === "독압정" ? "독 상태" : "피해가 쌓임"));
-    if ((v = k.T) !== undefined) u.push("트릭룸: " + v + " 후 5턴 동안 느린 동료가 먼저 행동 — 남은 턴을 세며 느린 공격수로 마무리");
+    else if ((v = k.H) !== undefined) u.push("설치: " + (m.format === "D" ? "선발로 나온 턴" : "선봉") + "이나 상대가 교체하는 턴에 " + v + " → 이후 상대가 교체로 들어올 때마다 " + (v === "끈적끈적네트" ? "스피드 1랭크 하락" : v === "독압정" ? "독 상태" : "피해가 쌓임"));
+    var rb = Roles.roomBy(m, ctx);
+    if ((v = k.T) !== undefined && rb) u.push("트릭룸: " + jo(rb.name, "이/가") + " 먼저 켬 — 트릭룸 중에 다시 쓰면 풀리므로, " + jo(rb.name, "이/가") + " 못 켰거나 5턴이 끝났을 때만 다시 켜는 예비 요원");
+    else if ((v = k.T) !== undefined) u.push("트릭룸: " + v + " 후 5턴 동안 느린 동료가 먼저 행동 — 남은 턴을 세며 느린 공격수로 마무리");
     if ((v = k.S) !== undefined) u.push("랭크업: 상대가 교체하거나 약한 공격만 할 수 있을 때 " + v + " → 이후 " + jo(bestAttack(m) || "공격기", "으로/로") + " 연속 처치");
     if ((v = k.P) !== undefined) u.push("교체 연결: 불리한 대면이면 " + jo(v, "으로/로") + " 빠지며 유리한 동료에게 넘김(" + (note(Notes.st, v) === null ? "빠지면서 피해도 줌)" : "빠지면서 효과를 남김)"));
     if ((v = k.R) !== undefined) u.push("회복: HP가 절반 근처면 " + jo(v, "으로/로") + " 회복하며 " + (m.offensive() ? "오래 싸우기" : "받이 역할 유지"));
@@ -607,13 +651,16 @@ var Explain = (function () {
     if (m.format === "D") {
       if ((v = k.F) !== undefined) u.push("속이기: " + jo(v, "은/는") + " 등장한 첫 턴에만 통함 → 선발로 내서 위험한 상대 하나를 풀죽이고, 그 사이 옆 아군이 순풍·트릭룸·랭크업 또는 집중 공격");
       if ((v = k.Y) !== undefined) u.push("공격 유도: " + jo(v, "으로/로") + " 상대 공격을 자신에게 모아 옆 아군이 안전하게 준비하게 함(같은 턴 상대 범위기는 끌어오지 못함)");
-      if ((v = k.Q) !== undefined) u.push(v === "순풍" ? "순풍: 4턴 동안 아군 스피드 2배 — 선발 첫 턴에 쓰고, 남은 턴 수를 세며 공격수를 교대" : "스피드 조절: " + jo(v, "으로/로") + " 상대 스피드를 떨어뜨려 다음 턴부터 아군이 먼저 행동");
+      if ((v = k.Q) !== undefined && Roles.speedClash(m, ctx)) u.push((v === "순풍" ? "순풍" : "스피드 조절") + ": 이 파티는 트릭룸을 쓰므로 트릭룸 중엔 " + jo(v, "을/를") + " 쓰지 않기(" + (v === "순풍" ? "아군이 빨라지면" : "상대가 느려지면") + " 오히려 상대가 먼저 행동). 트릭룸이 끝났거나 못 켰을 때 대신 쓰는 스피드 조절");
+      else if ((v = k.Q) !== undefined) u.push(v === "순풍" ? "순풍: 4턴 동안 아군 스피드 2배 — 선발 첫 턴에 쓰고, 남은 턴 수를 세며 공격수를 교대" : "스피드 조절: " + jo(v, "으로/로") + " 상대 스피드를 떨어뜨려 다음 턴부터 아군이 먼저 행동");
       if ((v = k.K) !== undefined) u.push("방어: " + jo(v, "으로/로") + " 상대 두 마리의 집중 공격·속이기를 한 턴 피하고, 옆 아군이 그 틈에 처치하거나 순풍·트릭룸 턴을 흘려보냄");
       var spreadMoves = dmgIdx(m).map(function (j) { return m.moves[j]; }).filter(function (n) { return CalcData.spreadKo.has(n); });
-      if (spreadMoves.length) u.push("범위기: " + spreadMoves.join("·") + " — 상대 둘을 함께 공격(대상이 2마리면 위력 0.75배). 지진처럼 아군까지 맞는 기술은 옆 아군이 비행·부유이거나 땅을 무효로 할 때 사용");
+      var allyHit = spreadMoves.filter(function (n) { return CalcData.allyKo.has(n); });
+      if (spreadMoves.length) u.push("범위기: " + spreadMoves.join("·") + " — 상대 둘을 함께 공격(대상이 2마리면 위력 0.75배)" +
+        (allyHit.length ? ". " + jo(allyHit.join("·"), "은/는") + " 옆 아군도 맞으므로 옆 아군이 무효·반감이거나 방어할 때 사용" + (allyHit.indexOf("지진") >= 0 ? "(지진은 비행·부유 동료와 함께)" : "") : ""));
       if (m.has("I")) u.push("위협: 선발이나 교체로 다시 나올 때마다 상대 두 마리 공격을 함께 1랭크 낮춤");
     }
-    var prio = dmgIdx(m).filter(function (j) { return m.infos[j].prio > 0; }).map(function (j) { return m.moves[j]; });
+    var prio = dmgIdx(m).filter(function (j) { return m.infos[j].prio > 0 && m.moves[j] !== "속이기" && m.moves[j] !== "만나자마자"; }).map(function (j) { return m.moves[j]; });  // 첫 턴 전용 기술은 마무리로 못 씀
     if (prio.length) u.push("마무리: 체력이 남은 빠른 상대는 " + jo(prio.join("·"), "으로/로") + " 먼저 처리");
     var main = bestAttack(m);
     var cover = dmgIdx(m).filter(function (j) { return m.typeIdx.indexOf(m.moveType(j)) < 0 && m.infos[j].prio <= 0 && m.moves[j] !== main; }).map(function (j) { return m.moves[j]; });
@@ -750,7 +797,8 @@ var Explain = (function () {
     sb += "[덱 컨셉]\n  ";
     var setters = t.filter(function (m) { return m.weather() !== null; });
     if (d.type.endsWith("파티") && setters.length) {
-      var w = setters[0].weather();
+      var w = Roles.mainWeather(t, ace);
+      setters = setters.filter(function (m) { return m.weather() === w; });
       sb += jo(names(setters), "으로/로") + " " + jo(Roles.weatherKo(w), "을/를") + " 깔고 " + jo(names(t.filter(function (m) { return m.abuses() === w; })), "이/가") + " 날씨 안에서 스위핑. 날씨는 보통 5턴(전용 바위 8턴)이라 날씨 시동 → 수혜 포켓몬 순서가 중요합니다.";
     } else if (d.type === "트릭룸")
       sb += jo(names(t.filter(function (m) { return m.has("T"); })), "으로/로") + " 트릭룸을 켜고, 느린 공격수 " + jo(names(orderBy(t.filter(function (m) { return m.offensive(); }), [[function (m) { return m.final(5); }, false]]).slice(0, 2)), "이/가") + " 5턴 안에 먼저 때립니다.";
@@ -768,9 +816,9 @@ var Explain = (function () {
     if (d.format === "D") {
       var b2 = byName(d, d.picks[3]);
       sb += "  선발 " + lead.name + ": " + Roles.describe(lead, ctx) + " — 첫 턴에 에이스가 안전하게 움직이도록 판을 만듦\n";
-      sb += "  선발 " + ace.name + ": " + Roles.describe(ace, ctx) + " — 옆 포켓몬이 만든 턴에 화력을 쏟음\n";
+      sb += "  선발 " + ace.name + ": " + Roles.describe(ace, ctx) + (ace.offensive() || dmgIdx(ace).length >= 3 ? " — 옆 포켓몬이 만든 턴에 화력을 쏟음" : " — 옆 포켓몬과 함께 판을 만드는 파티의 중심") + "\n";
       var cov2 = R18().filter(function (a) { return ace.weak[a] > 1 && sup.weak[a] < 1; });
-      sb += "  후발 " + sup.name + ": " + Roles.describe(sup, ctx) + (cov2.length ? " — 에이스의 약점 " + typesKo(cov2) + " 공격을 받아줌" : "") + "\n";
+      sb += "  후발 " + sup.name + ": " + Roles.describe(sup, ctx) + (cov2.length ? " — 에이스의 약점 " + typesKo(cov2) + " 공격을 받아줌" : " — 선발 한 자리가 비면 바로 이어서 투입") + "\n";
       sb += "  후발 " + b2.name + ": " + Roles.describe(b2, ctx) + " — 선발이 쓰러지거나 교체가 필요할 때 투입\n\n";
     } else {
       sb += "  선봉 " + lead.name + ": " + Roles.describe(lead, ctx) + " — 첫 턴부터 할 일이 분명해 먼저 냄\n";
@@ -818,7 +866,7 @@ var Explain = (function () {
 
 // ───────────── 데미지 계산기 데이터 ─────────────
 var CalcData = (function () {
-  var moves = [], moveById = {}, moveByKo = {}, abilityKo = {}, abilityByKo = {}, items = [], itemByKo = {}, itemKo = {}, forms = [], formByKey = {}, spreadKo = new Set();
+  var moves = [], moveById = {}, moveByKo = {}, abilityKo = {}, abilityByKo = {}, items = [], itemByKo = {}, itemKo = {}, forms = [], formByKey = {}, spreadKo = new Set(), allyKo = new Set();
   var abilityText = {}, itemText = {}, stones = {};
   var sprites = new Set(DATA.sprites), icons = new Set(DATA.icons);
   var sec = "";
@@ -833,6 +881,7 @@ var CalcData = (function () {
         mv.idx = moves.length;
         moves.push(mv); moveById[mv.id] = mv; moveByKo[mv.ko] = mv;
         if (mv.spread) spreadKo.add(mv.ko);
+        if (mv.target === 9) allyKo.add(mv.ko);  // 옆 아군까지 맞는 범위기(지진·파도타기 등)
         break;
       case "#ABILITIES": abilityKo[f[0]] = f[1]; abilityByKo[f[1]] = f[0]; break;
       case "#ITEMS": items.push([f[0], f[1]]); itemByKo[f[1]] = f[0]; itemKo[f[0]] = f[1]; break;
@@ -893,7 +942,7 @@ var CalcData = (function () {
   }
   return {
     moves: moves, moveById: moveById, moveByKo: moveByKo, abilityKo: abilityKo, abilityByKo: abilityByKo, items: items, itemByKo: itemByKo, itemKo: itemKo,
-    forms: forms, formByKey: formByKey, spreadKo: spreadKo, stones: stones, abilityText: abilityText, itemText: itemText,
+    forms: forms, formByKey: formByKey, spreadKo: spreadKo, allyKo: allyKo, stones: stones, abilityText: abilityText, itemText: itemText,
     stoneFor: stoneFor, megaFor: megaFor, abilityName: abilityName, itemName: itemName, abilityInfo: abilityInfo, itemInfo: itemInfo, formFor: formFor,
     hasSprite: function (id) { return !!id && sprites.has(id); }, hasIcon: function (id) { return !!id && icons.has(id); },
     spriteFor: function (m) { var f = formFor(m); return f && sprites.has(f.spriteId) ? f.spriteId : null; }
@@ -2991,6 +3040,24 @@ function selfTest() {
   if (Data.roster.length !== 288) bad("싱글 최강 파티 뒤 로스터가 바뀜 " + Data.roster.length);
   if (fail === tb) log.push("ok   싱글 최강 파티 40개(사용 순위 " + TopTeams.TOP_S + "위 이내만) " + Object.keys(sbest).length + "종류 정상");
   if (fail === tb) log.push("ok   현시점 최강 파티 " + tops.length + "개(실제 대회 · 승률 65%↑) 읽기·검사 정상 · 뽑기 60회 중 " + Object.keys(seenTop).length + "종류");
+  // 운영 가이드 상식 검사: 메가진화 특성 날씨, 메가 여러 개, 트릭룸 중복, 반대 날씨, 첫 턴 전용 기술, 더블 용어
+  var gb = fail, gN = 0, cy = Data.byId.charizard ? Data.setsFor(Data.byId.charizard, "D").filter(function (m) { return m.activeAbility() === "가뭄"; })[0] : null;
+  if (cy && cy.weather() !== "sun") bad("가이드: 메가리자몽Y(가뭄)를 쾌청 담당으로 못 읽음");
+  var gDecks = tops.concat((function () { var b = new DeckBuilder("D"), a = []; for (var i = 0; i < 60; i++) a.push(b.next()); return a; })());
+  gDecks.forEach(function (d) {
+    var ctx = Roles.order(d), g = Explain.deckGuide(d), picks = ctx.filter(function (m) { return d.picks.indexOf(m.name) >= 0; }), why = [];
+    var roles = picks.map(function (m) { return Roles.describe(m, ctx); });
+    if (roles.filter(function (r) { return / 시동$/.test(r) && r.indexOf("트릭룸") >= 0; }).length > 1) why.push("트릭룸 시동 2마리");
+    var ws = roles.map(function (r) { return (/^(쾌청|비|모래바람|설경) 깔기/.exec(r) || [])[1]; }).filter(Boolean);
+    if (new Set(ws).size > 1) why.push("반대 날씨 깔기 " + ws.join("·"));
+    if (picks.some(function (m) { return m.has("T"); }) && roles.some(function (r) { return / 스피드 조절$/.test(r); })) why.push("트릭룸 파티에 스피드 조절 역할");
+    if (d.team.filter(function (m) { return m.isMega; }).length > 1 && g.indexOf("팀에서 메가는 이 포켓몬 하나") >= 0) why.push("메가 여러 개인데 '메가는 하나'");
+    if (/마무리: [^\n]*(속이기|만나자마자)/.test(g)) why.push("속이기를 마무리로");
+    if (g.indexOf("선봉") >= 0) why.push("더블에 '선봉'");
+    if (/ 설치$|^(쾌청|비|모래바람|설경) 깔기$|견제$|조절$/.test(Roles.describe(d.ace, ctx)) && Roles.describe(d.ace, ctx).indexOf("겸용") < 0 && Roles.describe(d.ace, ctx, "core") !== Roles.describe(d.ace, ctx, "plain")) why.push("에이스를 보조 역할로");
+    if (why.length) { gN++; if (gN <= 3) bad("가이드: " + d.title + " — " + why.join(", ")); }
+  });
+  if (fail === gb) log.push("ok   더블 운영 가이드 " + gDecks.length + "개(대회 " + tops.length + " + 랜덤 60) 메가진화 날씨·메가 여러 개·트릭룸 예비·트릭룸 중 스피드 조절·반대 날씨·첫 턴 기술·에이스 역할 정상");
   // 배틀 시뮬레이터: 최저 난수로 쓰면 계산기 최저 피해만큼 정확히 줄어드는지, 변화기·초기화·자리 바꾸기
   var bbefore = fail, acts = 0;
   try {
