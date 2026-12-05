@@ -4638,6 +4638,13 @@ function mount() {
     "이 페이지는 비공식 팬 메이드 도구입니다. 세트는 사용률 상위 항목을 묶은 예시이며 공식 파티가 아닙니다. Pokémon 및 관련 명칭의 권리는 각 권리자에게 있습니다."
   ])]));
   clear(host).appendChild(root);
+  // 블로그 테마의 overflow:hidden 은 탭 고정(sticky)을 막음 → 똑같이 잘라 주는 clip 으로 (스크롤 영역을 만들지 않음)
+  if (window.CSS && CSS.supports && CSS.supports("overflow", "clip")) {
+    for (var an = host.parentElement; an && an !== document.body && an !== document.documentElement; an = an.parentElement) {
+      var cs = getComputedStyle(an);
+      if (cs.overflowY === "hidden" && cs.overflowX === "hidden") an.style.overflow = "clip";
+    }
+  }
   App.show("deck");
 }
 
