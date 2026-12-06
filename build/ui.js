@@ -3397,7 +3397,7 @@ function mount() {
     h("div", { class: "cdl-head-t" }, [h("span", { class: "cdl-logo" }, "CDL"), h("div", null, [
       h("div", { class: "cdl-head-row" }, [h("h1", null, "Champions Deck Lab"), h("span", { class: "cdl-badge" }, "팬 메이드")]),
       h("p", { class: "cdl-sub" }, "포켓몬 챔피언스 싱글·더블 배틀 파티 연구소")])]),
-    h("div", { class: "cdl-chips" }, [hchip("🏆", "시즌 " + META.season), hchip("📜", "레귤레이션 " + META.regulation), hchip("📅", "데이터 " + META.dataDate + " · 매일 자동 갱신"),
+    h("div", { class: "cdl-chips" }, [hchip("🏆", "시즌 " + META.season), hchip("📜", "레귤레이션 " + META.regulation), hchip("📅", "데이터 " + META.dataDate + (META.dataTime ? " " + META.dataTime : "") + " 기준 · 자동 갱신"),
       hchip("📋", "참가 가능 " + Data.roster.length + "종(공식 목록)"), hchip("🚫", "테라스탈 등 본가 전용 시스템 제외")])
   ]));
   var tabBar = h("div", { class: "cdl-tabs", role: "tablist" }), panes = h("div");
@@ -3446,7 +3446,7 @@ function mount() {
     "사용 순위·세트·채용률 데이터(" + META.dataDate + " 집계, 비공식): ", h("a", { href: META.battleDataUrl, target: "_blank", rel: "noopener" }, META.attribution), h("br"),
     "기술·특성·도구 이름과 설명, 포켓몬·도구 그림: ", h("a", { href: "https://pokeapi.co", target: "_blank", rel: "noopener" }, "PokeAPI"), h("br"),
     TopTeams.meta ? h("span", null, ["현시점 최강 파티(레귤레이션 " + TopTeams.meta.reg + " 실제 대회 파티·성적, " + TopTeams.meta.fetched + " 기준): ", h("a", { href: "https://play.limitlesstcg.com", target: "_blank", rel: "noopener" }, "Limitless"), h("br")]) : null,
-    "사용 순위·대회 파티는 매일 자동으로 새로 받아 업데이트됩니다(원본이 바뀌지 않은 날은 그대로).", h("br"),
+    "사용 순위·대회 파티는 3시간마다 원본을 확인해 바뀌었으면 자동으로 업데이트됩니다(날짜·시각은 한국 시간).", h("br"),
     "이 페이지는 비공식 팬 메이드 도구입니다. 세트는 사용률 상위 항목을 묶은 예시이며 공식 파티가 아닙니다. Pokémon 및 관련 명칭의 권리는 각 권리자에게 있습니다."
   ])]));
   clear(host).appendChild(root);

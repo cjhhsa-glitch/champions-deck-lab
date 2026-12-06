@@ -262,7 +262,7 @@ const data = { roster, calc, notes, use, tourn, build, sprites: Object.keys(spri
 const kstDate = iso => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(0, 10);
 const metaAuto = {
   season: /^M(\d+)$/.test(idx.battleDataFolders[0]) ? 'M-' + idx.battleDataFolders[0].slice(1) : null,
-  dataDate: idx.generatedAt.slice(0, 10),  // 원본 사이트가 쓰는 날짜(UTC)와 같게
+  dataDate: kstDate(idx.generatedAt),  // 한국 날짜 (원본은 UTC라 하루 늦게 보일 수 있음)
   regulation: tourn.meta && tourn.meta.reg || null
 };
 let core = fs.readFileSync(path.join(HERE, 'core.js'), 'utf8');
@@ -272,7 +272,7 @@ for (const k in metaAuto) {
   if (!re.test(core)) throw new Error('META.' + k + ' not found in core.js');
   core = core.replace(re, '$1' + JSON.stringify(metaAuto[k]));
 }
-core = core.replace(/(\bdataDate: "[^"]*")/, '$1, dataVersion: ' + JSON.stringify(idx.dataVersion) + ', teamsDate: ' + JSON.stringify(tourn.meta && tourn.meta.fetchedAt ? kstDate(tourn.meta.fetchedAt) : ''));
+core = core.replace(/(\bdataDate: "[^"]*")/, '$1, dataTime: ' + JSON.stringify(new Date(Date.parse(idx.generatedAt) + 9 * 3600e3).toISOString().slice(11, 16)) + ', dataVersion: ' + JSON.stringify(idx.dataVersion) + ', teamsDate: ' + JSON.stringify(tourn.meta && tourn.meta.fetchedAt ? kstDate(tourn.meta.fetchedAt) : ''));
 const app = [core, fs.readFileSync(path.join(HERE, 'ui.js'), 'utf8')].join('\n');
 const cssLight = fs.readFileSync(path.join(HERE, 'app.css'), 'utf8');
 const css = cssLight + require('./dark-css.js')(cssLight);  // 다크 모드 규칙은 app.css에서 자동 생성
