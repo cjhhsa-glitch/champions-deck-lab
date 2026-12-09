@@ -110,7 +110,10 @@ $buildSets = {
   param($sum, $rows, $fmt)
   $s = $sum.s; $v = $s.values
   $items = @($v.held_item); $abilities = @($v.ability); $natList = @($v.stat_alignment); $spreads = New-Object System.Collections.Generic.List[object]; foreach ($spStr in @($v.stat_points)) { $ps = Parse-Spread $spStr; if ($ps) { $spreads.Add([int[]]$ps) } }; $moves = @($v.move)
-  $megaForms = @($p.summary.forms | Where-Object { $_.form_kind -like 'Mega*' })
+  # 원본은 지역 폼(알로라 라이츄·가라르 야도란 등)에도 같은 종의 메가 폼을 붙여 주지만, 메가진화는 기본 폼만 가능 → 지역 폼은 메가스톤을 일반 도구 후보에서도 뺌
+  $regional = "$($prim.form_kind)" -match '^(Alolan|Galarian|Hisuian|Paldean)'
+  $megaForms = @($p.summary.forms | Where-Object { $_.form_kind -like 'Mega*' -and -not $regional })
+  if ($regional) { $items = @($items | Where-Object { (Ko-Item $_) -notmatch '나이트[XYZ]?$' }) }
   $isStone = { param($it) $ko = Ko-Item $it; return ($megaForms.Count -gt 0 -and $ko -match '나이트[XYZ]?$') }
   $chosen = @()
   if ($items.Count -gt 0) { $chosen += $items[0]; $alt = $items | Select-Object -Skip 1 | Where-Object { (& $isStone $_) -ne (& $isStone $items[0]) } | Select-Object -First 1; if (-not $alt -and $items.Count -gt 1) { $alt = $items[1] }; if ($alt) { $chosen += $alt } } else { $chosen += '' }
