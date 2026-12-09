@@ -62,7 +62,8 @@ $natures = @{
 
 $missing = New-Object System.Collections.Generic.List[string]
 function Ko-Move($n) { $k = Norm $n; if ($moveNames.map.ContainsKey($k)) { return $moveNames.map[$k] }; $missing.Add("move:$n"); return $n }
-function Ko-Ability($n) { $k = Norm $n; if ($abilityNames.map.ContainsKey($k)) { return $abilityNames.map[$k] }; $missing.Add("ability:$n"); return $n }
+$abilityKoExtra = @{ 'specialorder' = '특상' }   # 챔피언스 신규 특성 (PokeAPI에 한국어명 없음, 게임 표기)
+function Ko-Ability($n) { $k = Norm $n; if ($abilityNames.map.ContainsKey($k)) { return $abilityNames.map[$k] }; if ($abilityKoExtra.ContainsKey($k)) { return $abilityKoExtra[$k] }; $missing.Add("ability:$n"); return $n }
 function Ko-Item($n) { $k = Norm $n; if ($itemOfficial.ContainsKey($k)) { return $itemOfficial[$k] }; if ($itemNamesApi.map.ContainsKey($k)) { return $itemNamesApi.map[$k] }; $missing.Add("item:$n"); return $n }
 function Move-Class($n) { $k = Norm $n; if ($moveNames.enToId.ContainsKey($k)) { return $moveClass[$moveNames.enToId[$k]] }; return '0' }
 
