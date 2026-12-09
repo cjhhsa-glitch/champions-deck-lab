@@ -88,12 +88,16 @@ for (const p of idx.pokemon) for (const n of [p.name, p.battleName, p.showdownNa
 const rosterIds = new Set(roster.map(l => l.split('|')[0]));
 
 const missing = new Set();
+const stoneTop = {};
 function usage(dir) {
   const out = {};
   for (const f of fs.readdirSync(path.join(SRC, dir))) {
     if (!f.endsWith('.json')) continue;
     const j = JSON.parse(fs.readFileSync(path.join(SRC, dir, f), 'utf8').replace(/^\uFEFF/, ''));
-    const id = j.showdownId; if (!rosterIds.has(id)) { missing.add('notinroster:' + id); continue; }
+    const id = j.showdownId;
+    // 메가스톤 주인(그 스톤을 가장 높은 비율로 든 포켓몬) — 로스터 밖 포켓몬도 포함해서 셈
+    for (const r of (Array.isArray(j.rows) ? j.rows : j.daily && j.daily[0] ? j.daily[0].rows || [] : [])) if (r.category === 'held_item' && /나이트[XYZ]?$/.test(calcItem[norm(r.name)] || '')) { const k = norm(r.name), v = +r.percentage_value || 0; if (!stoneTop[k] || v > stoneTop[k].v) stoneTop[k] = { v, id }; }
+    if (!rosterIds.has(id)) { missing.add('notinroster:' + id); continue; }
     // 현재 시즌 집계는 j.rows, 이전 시즌 일간 데이터는 j.daily[0].rows
     const day = !Array.isArray(j.rows) && Array.isArray(j.daily) && j.daily.length ? j.daily[0] : null;
     const rows = day ? day.rows : j.rows;
@@ -197,6 +201,11 @@ if (fs.existsSync(path.join(SRC, 'teams.json'))) {
     let name = f[2], types = f[3], ab = abKo, isMega = false, fst = f[6], megaAbN = '';
     const p = idxById[sid], forms = p && p.summary && p.summary.forms ? p.summary.forms.filter(x => /^Mega/.test(x.form_kind)) : [];
     const mm = /나이트([XYZ]?)$/.exec(itemKo || '');
+    if (mm) {
+      // 남의 메가스톤이거나 지역 폼(알로라 라이츄 등)이면 메가진화 불가 → 잘못 적힌 팀으로 보고 뺌
+      const own = stoneTop[itK] && idxById[stoneTop[itK].id], spName = p && p.summary.primary.pokemon_name;
+      if (!own || own.summary.primary.pokemon_name !== spName || /^(Alolan|Galarian|Hisuian|Paldean)/.test(p.summary.primary.form_kind || '')) return drop('메가스톤 주인 불일치');
+    }
     if (mm && forms.length) {
       const suf = mm[1];
       const cand = forms.find(x => suf === 'Z' ? x.form_kind === 'Mega Z' : suf ? / [XY]$/.test(x.title) && x.title.endsWith(' ' + suf) : x.form_kind === 'Mega');

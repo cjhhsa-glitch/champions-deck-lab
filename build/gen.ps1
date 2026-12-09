@@ -40,7 +40,9 @@ $itemNamesApi = Get-NameMap 'item_names.csv' 'item_id'
 $moveClass = @{}; $moveMeta = @{}; $typeEn = @{ '1'='Normal'; '2'='Fighting'; '3'='Flying'; '4'='Poison'; '5'='Ground'; '6'='Rock'; '7'='Bug'; '8'='Ghost'; '9'='Steel'; '10'='Fire'; '11'='Water'; '12'='Grass'; '13'='Electric'; '14'='Psychic'; '15'='Ice'; '16'='Dragon'; '17'='Dark'; '18'='Fairy' }
 foreach ($r in (Import-Csv "$Dir\moves.csv")) { $moveClass[$r.id] = $r.damage_class_id; $moveMeta[$r.id] = @($typeEn[$r.type_id], $(if ($r.power) { $r.power } else { '0' }), $(if ($r.accuracy) { $r.accuracy } else { '0' }), $r.priority, $r.damage_class_id) }  # 1 status 2 physical 3 special
 function Move-Meta($n) { $k = Norm $n; if ($moveNames.enToId.ContainsKey($k)) { return ($moveMeta[$moveNames.enToId[$k]] -join ',') }; return 'Normal,0,0,0,1' }
-function Get-Rows($sid, $folder = 'rows') { $f = "$Dir\$folder\$sid.json"; if (-not (Test-Path $f)) { return @() }; $y = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($y.rows) { return @($y.rows) }; if ($y.daily) { return @($y.daily[0].rows) }; return @() }
+$rowsCache = @{}
+function Get-Rows($sid, $folder = 'rows') { $ck = "$folder/$sid"; if (-not $rowsCache.ContainsKey($ck)) { $rowsCache[$ck] = @(Get-Rows0 $sid $folder) }; return ,$rowsCache[$ck] }
+function Get-Rows0($sid, $folder) { $f ="$Dir\$folder\$sid.json"; if (-not (Test-Path $f)) { return @() }; $y = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($y.rows) { return @($y.rows) }; if ($y.daily) { return @($y.daily[0].rows) }; return @() }
 function Pct($rows, $cat, $name) { $r = $rows | Where-Object { $_.category -eq $cat -and $_.name -eq $name } | Select-Object -First 1; if ($r) { return [string]$r.percentage_value }; return '-1' }
 function SpPct($rows, $sp) { $r = $rows | Where-Object { $_.category -eq 'stat_points' -and [int]$_.hp_points -eq $sp[0] -and [int]$_.attack_points -eq $sp[1] -and [int]$_.defense_points -eq $sp[2] -and [int]$_.sp_atk_points -eq $sp[3] -and [int]$_.sp_def_points -eq $sp[4] -and [int]$_.speed_points -eq $sp[5] } | Select-Object -First 1; if ($r) { return [string]$r.percentage_value }; return '-1' }
 $moveTarget = @{}; foreach ($r in (Import-Csv "$Dir\moves.csv")) { $moveTarget[$r.id] = $r.target_id }
@@ -102,6 +104,12 @@ $redirect = 'followme','ragepowder','spotlight'
 $tailwind = 'tailwind','icywind','electroweb','thunderwave','bulldoze','rocktomb','glare','nuzzle'
 $protect = 'protect','detect','spikyshield','kingsshield','banefulbunker','silktrap','burningbulwark','obstruct'
 $out = New-Object System.Collections.Generic.List[string]
+# 메가스톤 주인 = 그 스톤을 가장 높은 비율로 든 포켓몬의 종 이름 (원본 데이터에 스톤-포켓몬 대응표가 없음)
+$stoneOwner = @{}; $stoneBest = @{}
+foreach ($p0 in $idx.pokemon) { foreach ($fd in 'rows', 'rowsD') { foreach ($r in (Get-Rows $p0.showdownId $fd)) {
+  if ($r.category -ne 'held_item' -or (Ko-Item $r.name) -notmatch '나이트[XYZ]?$') { continue }
+  $k = Norm $r.name; $v0 = [double]$r.percentage_value
+  if (-not $stoneBest.ContainsKey($k) -or $v0 -gt $stoneBest[$k]) { $stoneBest[$k] = $v0; $stoneOwner[$k] = $p0.summary.primary.pokemon_name } } } }
 $usedAb = @{}; $usedMv = @{}; $usedIt = @{}
 $report = New-Object System.Collections.Generic.List[string]
 
@@ -110,11 +118,12 @@ $buildSets = {
   param($sum, $rows, $fmt)
   $s = $sum.s; $v = $s.values
   $items = @($v.held_item); $abilities = @($v.ability); $natList = @($v.stat_alignment); $spreads = New-Object System.Collections.Generic.List[object]; foreach ($spStr in @($v.stat_points)) { $ps = Parse-Spread $spStr; if ($ps) { $spreads.Add([int[]]$ps) } }; $moves = @($v.move)
-  # 원본은 지역 폼(알로라 라이츄·가라르 야도란 등)에도 같은 종의 메가 폼을 붙여 주지만, 메가진화는 기본 폼만 가능 → 지역 폼은 메가스톤을 일반 도구 후보에서도 뺌
+  # 메가스톤은 그 종의 기본 폼만 쓸 수 있음. 원본은 지역 폼(알로라 라이츄 등)에도 같은 종의 메가 폼을 붙여 주고,
+  # 남의 스톤을 든 기록(앱솔+루카리오나이트Z 0.0% 등)도 섞여 있음 → 못 쓰는 스톤은 메가로 만들지 않고 도구 후보에서도 뺌
   $regional = "$($prim.form_kind)" -match '^(Alolan|Galarian|Hisuian|Paldean)'
   $megaForms = @($p.summary.forms | Where-Object { $_.form_kind -like 'Mega*' -and -not $regional })
-  if ($regional) { $items = @($items | Where-Object { (Ko-Item $_) -notmatch '나이트[XYZ]?$' }) }
-  $isStone = { param($it) $ko = Ko-Item $it; return ($megaForms.Count -gt 0 -and $ko -match '나이트[XYZ]?$') }
+  $isStone = { param($it) return ((Ko-Item $it) -match '나이트[XYZ]?$') }
+  $items = @($items | Where-Object { -not (& $isStone $_) -or ($megaForms.Count -gt 0 -and $stoneOwner[(Norm $_)] -eq $prim.pokemon_name) })
   $chosen = @()
   if ($items.Count -gt 0) { $chosen += $items[0]; $alt = $items | Select-Object -Skip 1 | Where-Object { (& $isStone $_) -ne (& $isStone $items[0]) } | Select-Object -First 1; if (-not $alt -and $items.Count -gt 1) { $alt = $items[1] }; if ($alt) { $chosen += $alt } } else { $chosen += '' }
   $sets = @()

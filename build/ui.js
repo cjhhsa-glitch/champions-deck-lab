@@ -3658,6 +3658,13 @@ function selfTest() {
       String(e.formStats) !== String(m.formStats) || e.natUp !== m.natUp || e.natDown !== m.natDown || CalcData.formFor(e) !== CalcData.formFor(m)) kitBad.push(m.name);
   });
   if (kitBad.length) bad("내 파티 짜기: 세트 다시 만들기 불일치 " + kitBad.length + "개 (" + kitBad.slice(0, 5).join(", ") + ")");
+  // 메가스톤 주인: 데이터·대회 세트의 메가진화가 계산기 규칙(그 종의 기본 폼 + 자기 스톤)과 같아야 함 (알로라 라이츄 + 라이츄나이트Y 같은 경우 방지)
+  var stoneBad = [];
+  kitAll.concat([].concat.apply([], tops.map(function (d) { return d.team; }))).forEach(function (m) {
+    var b = CalcData.formByKey[m.speciesId], id = m.item ? CalcData.itemByKo[m.item] || "" : "", mg = b ? CalcData.megaFor(b, id) : null;
+    if (m.isMega ? !mg || CalcData.formFor(m) !== mg : CalcData.stones[id]) stoneBad.push(m.name + "@" + m.item);
+  });
+  if (stoneBad.length) bad("메가스톤 주인 불일치 " + stoneBad.length + "개 (" + stoneBad.slice(0, 5).join(", ") + ")");
   var noLearn = Data.roster.filter(function (sp) { return !TeamKit.learnable(sp.id).length; });
   if (noLearn.length) bad("내 파티 짜기: 배울 기술 목록 없음 " + noLearn.map(function (x) { return x.name; }).slice(0, 5).join(", "));
   var kd = new DeckBuilder("D").next(), ks0 = kd.team.map(TeamKit.fromMon);
@@ -3703,9 +3710,10 @@ function selfTest() {
   });
   if (rnd !== rnd0) bad("배틀 데이터: 난수 함수 복구 안 됨");
   if (fail === ud0) log.push("ok   배틀 데이터: 기술 " + udMv + "줄 분류·위력 · 도구 " + udIt + "줄 설명 · 포켓몬 중심 파티 " + udN + "개 규칙 정상");
+  var rosterN0 = Data.roster.length;
   var sbest = {}; for (var sq = 0; sq < 40; sq++) { var sd = TopTeams.next("S"); sbest[sd.key] = 1;
     if (sd.format !== "S" || sd.picks.length !== 3 || !sd.meta || TopTeams.errors(sd).length || sd.team.some(function (m) { var s = Data.byId[m.speciesId]; return !(s.source === "S" && s.position > 0 && s.position <= TopTeams.TOP_S); }) || !deckHero(sd).querySelector(".cdl-real.s")) bad("싱글 최강 파티: " + sd.title); }
-  if (Data.roster.length !== 288) bad("싱글 최강 파티 뒤 로스터가 바뀜 " + Data.roster.length);
+  if (Data.roster.length !== rosterN0) bad("싱글 최강 파티 뒤 로스터가 바뀜 " + Data.roster.length);
   if (fail === tb) log.push("ok   싱글 최강 파티 40개(사용 순위 " + TopTeams.TOP_S + "위 이내만) " + Object.keys(sbest).length + "종류 정상");
   if (fail === tb) log.push("ok   현시점 최강 파티 " + tops.length + "개(실제 대회 · 승률 65%↑) 읽기·검사 정상 · 뽑기 60회 중 " + Object.keys(seenTop).length + "종류");
   // 운영 가이드 상식 검사: 메가진화 특성 날씨, 메가 여러 개, 트릭룸 중복, 반대 날씨, 첫 턴 전용 기술, 더블 용어
