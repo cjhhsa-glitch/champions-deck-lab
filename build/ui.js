@@ -312,6 +312,31 @@ function openDetail(m) {
 // 현시점 최강 파티
 //  더블: 현재 레귤레이션 실제 대회(Limitless)에서 승률 좋은 파티 (build-web.js 가 승률 하한 순으로 골라 넣음)
 //  싱글: 공개된 싱글 대회 승률 자료가 없어(대회는 전부 더블) 싱글 랭크배틀 사용 순위 상위권만으로 실제 동료 데이터에 따라 조합
+// 운영 가이드 상식 검사 (자체 시험 + 대회 파티 거르기에 같이 씀): 걸린 이유 목록, 정상이면 빈 배열
+function guideProblemsD(d) {
+  var ctx = Roles.order(d), g = Explain.deckGuide(d), picks = ctx.filter(function (m) { return d.picks.indexOf(m.name) >= 0; }), why = [];
+  var roles = picks.map(function (m) { return Roles.describe(m, ctx); });
+  if (roles.filter(function (r) { return / 시동$/.test(r) && r.indexOf("트릭룸") >= 0; }).length > 1) why.push("트릭룸 시동 2마리");
+  var ws = roles.map(function (r) { return (/^(쾌청|비|모래바람|설경) 깔기/.exec(r) || [])[1]; }).filter(Boolean);
+  if (new Set(ws).size > 1) why.push("반대 날씨 깔기 " + ws.join("·"));
+  if (picks.some(function (m) { return m.has("T"); }) && roles.some(function (r) { return / 스피드 조절$/.test(r); })) why.push("트릭룸 파티에 스피드 조절 역할");
+  if (d.team.filter(function (m) { return m.isMega; }).length > 1 && g.indexOf("팀에서 메가는 이 포켓몬 하나") >= 0) why.push("메가 여러 개인데 '메가는 하나'");
+  if (/마무리: [^\n]*(속이기|만나자마자)/.test(g)) why.push("속이기를 마무리로");
+  if (g.indexOf("선봉") >= 0) why.push("더블에 '선봉'");
+  if (/ 설치$|^(쾌청|비|모래바람|설경) 깔기$|견제$|조절$/.test(Roles.describe(d.ace, ctx)) && Roles.describe(d.ace, ctx).indexOf("겸용") < 0 && Roles.describe(d.ace, ctx, "core") !== Roles.describe(d.ace, ctx, "plain")) why.push("에이스를 보조 역할로");
+  return why;
+}
+function guideProblemsS(d) {
+  var ctx = Roles.order(d), g = Explain.deckGuide(d), why = [], ar = Roles.describe(d.ace, ctx);
+  if (/^(기합의띠|\S+ 교체 연결|\S+ 견제)/.test(ar)) why.push("에이스 역할 " + ar);
+  d.team.forEach(function (m) { if (m.item === "기합의띠" && Explain.usage(m, ctx)[0].indexOf("기합의띠가 깨지므로") < 0) why.push(m.name + " 기합의띠인데 교체 투입 안내"); });
+  if (/(마무리|선공기)[^\n]*(속이기|만나자마자)/.test(g)) why.push("속이기를 마무리로");
+  if (g.indexOf("회복 회복") >= 0) why.push("'회복 회복'");
+  if (g.indexOf("날씨를 까는 동료 뒤에 내기") >= 0 && !d.team.some(function (m) { return m.weather() !== null && d.team.some(function (o) { return o.abuses() === m.weather(); }); })) why.push("날씨 동료 없는데 '동료 뒤에'");
+  var sl = /가장 느린 공격수 \S+(?: \([^)]*\))?\((\d+)\)/.exec(g); if (sl && +sl[1] > 90) why.push("느리지 않은 트릭룸 요원 " + sl[1]);
+  var bp = /견제 ([^\n+]*) \+ 물리 내구 1위 ([^(]+)\(/.exec(g); if (bp && bp[1].indexOf(bp[2].trim() + "(") >= 0) why.push("견제·내구 1위 중복");
+  return why;
+}
 var TopTeams = (function () {
   var T = DATA.tourn || { teams: [], events: [] }, cache = null, last = -1, POOL = 30, TOP_S = 30, sb = null;
   function all() {
@@ -328,11 +353,26 @@ var TopTeams = (function () {
       d.real = { event: ev.name, date: ev.date, players: ev.players, placing: t.rk, player: t.who, w: t.w, l: t.l, t: t.t };
       // 대회에는 메가스톤을 2개 이상 등록할 수 있음(배틀 중 메가진화는 1마리) → 그 항목은 오류가 아님
       if (TopTeams.errors(d).length) return;
+      // 선수가 직접 입력한 팀이라 매일 새로운 경우가 들어옴 → 가이드가 말이 안 되거나 계산 못 하는 팀은 그 팀만 숨김 (업데이트 전체를 멈추지 않게)
+      var why; try { why = teamProblems(d); } catch (ex) { why = ["오류 " + ex.message]; }
+      if (why.length) { hidden.push(d.title + " — " + why.join(", ")); return; }
       d.key = d.team.map(function (m) { return m.dex; }).sort().join("+");
       cache.push(d);
     });
     return cache;
   }
+  // 대회 팀 1개 검사: 운영 가이드 상식 + 기술은 계산기에 있음 + 메가스톤 주인 + 빈 값 없음
+  function teamProblems(d) {
+    var why = guideProblemsD(d);
+    d.team.forEach(function (m) {
+      if (m.moves.length !== m.infos.length || !m.moves.length || m.infos.some(function (x, j) { return x.cls !== 1 && !CalcData.moveByKo[m.moves[j]]; })) why.push(m.name + " 계산 못 하는 기술");
+      var b = CalcData.formByKey[m.speciesId], id = m.item ? CalcData.itemByKo[m.item] || "" : "", mg = b ? CalcData.megaFor(b, id) : null;
+      if (m.isMega ? !mg || CalcData.formFor(m) !== mg : CalcData.stones[id]) why.push(m.name + " 메가스톤 주인 불일치");
+    });
+    if (/undefined|NaN/.test(JSON.stringify(d.real)) || /undefined|NaN|null/.test(d.team.map(function (m) { return m.name + m.item + m.ability + m.moves.join(""); }).join(""))) why.push("빈 값");
+    return why;
+  }
+  var hidden = [];
   function singles() {
     if (sb) return sb;
     var top = orderBy(Data.roster.filter(function (s) { return s.source === "S" && s.position > 0 && s.position <= TOP_S && s.sets.length; }), [[function (s) { return s.position; }, false]]);
@@ -343,7 +383,7 @@ var TopTeams = (function () {
     return sb;
   }
   return {
-    meta: T.meta || null, all: all, TOP_S: TOP_S,
+    meta: T.meta || null, all: all, TOP_S: TOP_S, hidden: function () { all(); return hidden; },
     errors: function (d) { return Validator.validate(d).filter(function (e) { return !((d.real || d.custom) && e.indexOf("메가진화 포켓몬 2마리") >= 0); }); },
     count: function (fmt) { return fmt === "S" ? (singles().top.length >= 12 ? 1 : 0) : all().length; },
     next: function (fmt) {
@@ -3715,34 +3755,19 @@ function selfTest() {
     if (sd.format !== "S" || sd.picks.length !== 3 || !sd.meta || TopTeams.errors(sd).length || sd.team.some(function (m) { var s = Data.byId[m.speciesId]; return !(s.source === "S" && s.position > 0 && s.position <= TopTeams.TOP_S); }) || !deckHero(sd).querySelector(".cdl-real.s")) bad("싱글 최강 파티: " + sd.title); }
   if (Data.roster.length !== rosterN0) bad("싱글 최강 파티 뒤 로스터가 바뀜 " + Data.roster.length);
   if (fail === tb) log.push("ok   싱글 최강 파티 40개(사용 순위 " + TopTeams.TOP_S + "위 이내만) " + Object.keys(sbest).length + "종류 정상");
-  if (fail === tb) log.push("ok   현시점 최강 파티 " + tops.length + "개(실제 대회 · 승률 65%↑) 읽기·검사 정상 · 뽑기 60회 중 " + Object.keys(seenTop).length + "종류");
+  if (fail === tb) log.push("ok   현시점 최강 파티 " + tops.length + "개(실제 대회 · 승률 65%↑) 읽기·검사 정상 · 뽑기 60회 중 " + Object.keys(seenTop).length + "종류" + (TopTeams.hidden().length ? " · 이상해서 숨긴 팀 " + TopTeams.hidden().length + "개" : ""));
+  TopTeams.hidden().slice(0, 5).forEach(function (x) { log.push("info 숨긴 대회 팀: " + x); });
   // 운영 가이드 상식 검사: 메가진화 특성 날씨, 메가 여러 개, 트릭룸 중복, 반대 날씨, 첫 턴 전용 기술, 더블 용어
   var gb = fail, gN = 0, cy = Data.byId.charizard ? Data.setsFor(Data.byId.charizard, "D").filter(function (m) { return m.activeAbility() === "가뭄"; })[0] : null;
   if (cy && cy.weather() !== "sun") bad("가이드: 메가리자몽Y(가뭄)를 쾌청 담당으로 못 읽음");
   var gDecks = tops.concat((function () { var b = new DeckBuilder("D"), a = []; for (var i = 0; i < 60; i++) a.push(b.next()); return a; })());
   gDecks.forEach(function (d) {
-    var ctx = Roles.order(d), g = Explain.deckGuide(d), picks = ctx.filter(function (m) { return d.picks.indexOf(m.name) >= 0; }), why = [];
-    var roles = picks.map(function (m) { return Roles.describe(m, ctx); });
-    if (roles.filter(function (r) { return / 시동$/.test(r) && r.indexOf("트릭룸") >= 0; }).length > 1) why.push("트릭룸 시동 2마리");
-    var ws = roles.map(function (r) { return (/^(쾌청|비|모래바람|설경) 깔기/.exec(r) || [])[1]; }).filter(Boolean);
-    if (new Set(ws).size > 1) why.push("반대 날씨 깔기 " + ws.join("·"));
-    if (picks.some(function (m) { return m.has("T"); }) && roles.some(function (r) { return / 스피드 조절$/.test(r); })) why.push("트릭룸 파티에 스피드 조절 역할");
-    if (d.team.filter(function (m) { return m.isMega; }).length > 1 && g.indexOf("팀에서 메가는 이 포켓몬 하나") >= 0) why.push("메가 여러 개인데 '메가는 하나'");
-    if (/마무리: [^\n]*(속이기|만나자마자)/.test(g)) why.push("속이기를 마무리로");
-    if (g.indexOf("선봉") >= 0) why.push("더블에 '선봉'");
-    if (/ 설치$|^(쾌청|비|모래바람|설경) 깔기$|견제$|조절$/.test(Roles.describe(d.ace, ctx)) && Roles.describe(d.ace, ctx).indexOf("겸용") < 0 && Roles.describe(d.ace, ctx, "core") !== Roles.describe(d.ace, ctx, "plain")) why.push("에이스를 보조 역할로");
+    var why = guideProblemsD(d);
     if (why.length) { gN++; if (gN <= 3) bad("가이드: " + d.title + " — " + why.join(", ")); }
   });
   var sDecks = (function () { var b = new DeckBuilder("S"), a = []; for (var i = 0; i < 60; i++) a.push(b.next()); for (var j = 0; j < 30; j++) a.push(TopTeams.next("S")); return a; })(), sN = 0;
   sDecks.forEach(function (d) {
-    var ctx = Roles.order(d), g = Explain.deckGuide(d), why = [], ar = Roles.describe(d.ace, ctx);
-    if (/^(기합의띠|\S+ 교체 연결|\S+ 견제)/.test(ar)) why.push("에이스 역할 " + ar);
-    d.team.forEach(function (m) { if (m.item === "기합의띠" && Explain.usage(m, ctx)[0].indexOf("기합의띠가 깨지므로") < 0) why.push(m.name + " 기합의띠인데 교체 투입 안내"); });
-    if (/(마무리|선공기)[^\n]*(속이기|만나자마자)/.test(g)) why.push("속이기를 마무리로");
-    if (g.indexOf("회복 회복") >= 0) why.push("'회복 회복'");
-    if (g.indexOf("날씨를 까는 동료 뒤에 내기") >= 0 && !d.team.some(function (m) { return m.weather() !== null && d.team.some(function (o) { return o.abuses() === m.weather(); }); })) why.push("날씨 동료 없는데 '동료 뒤에'");
-    var sl = /가장 느린 공격수 \S+(?: \([^)]*\))?\((\d+)\)/.exec(g); if (sl && +sl[1] > 90) why.push("느리지 않은 트릭룸 요원 " + sl[1]);
-    var bp = /견제 ([^\n+]*) \+ 물리 내구 1위 ([^(]+)\(/.exec(g); if (bp && bp[1].indexOf(bp[2].trim() + "(") >= 0) why.push("견제·내구 1위 중복");
+    var why = guideProblemsS(d);
     if (why.length) { sN++; if (sN <= 3) bad("싱글 가이드: " + d.title + " — " + why.join(", ")); }
   });
   if (!sN) log.push("ok   싱글 운영 가이드 " + sDecks.length + "개(랜덤 60 + 최강 30) 에이스 역할·기합의띠 투입·날씨 동료·선공기·트릭룸 요원·중복 표기 정상");
@@ -3973,5 +3998,5 @@ function selfTest() {
   return log.join("\n");
 }
 
-window.CDL = { selfTest: selfTest, TeamKit: TeamKit, Data: Data, Explain: Explain, DamageCalc: DamageCalc, CalcData: CalcData, App: App, sideOf: sideOf, CalcField: CalcField, DeckBuilder: DeckBuilder, TopTeams: TopTeams };
+window.CDL = { selfTest: selfTest, TeamKit: TeamKit, Data: Data, Explain: Explain, DamageCalc: DamageCalc, CalcData: CalcData, App: App, sideOf: sideOf, CalcField: CalcField, DeckBuilder: DeckBuilder, TopTeams: TopTeams, Roles: Roles, guideProblemsD: guideProblemsD, guideProblemsS: guideProblemsS };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();

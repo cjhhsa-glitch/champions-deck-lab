@@ -105,12 +105,9 @@ $redirect = 'followme','ragepowder','spotlight'
 $tailwind = 'tailwind','icywind','electroweb','thunderwave','bulldoze','rocktomb','glare','nuzzle'
 $protect = 'protect','detect','spikyshield','kingsshield','banefulbunker','silktrap','burningbulwark','obstruct'
 $out = New-Object System.Collections.Generic.List[string]
-# 메가스톤 주인 = 그 스톤을 가장 높은 비율로 든 포켓몬의 종 이름 (원본 데이터에 스톤-포켓몬 대응표가 없음)
-$stoneOwner = @{}; $stoneBest = @{}
-foreach ($p0 in $idx.pokemon) { foreach ($fd in 'rows', 'rowsD') { foreach ($r in (Get-Rows $p0.showdownId $fd)) {
-  if ($r.category -ne 'held_item' -or (Ko-Item $r.name) -notmatch '나이트[XYZ]?$') { continue }
-  $k = Norm $r.name; $v0 = [double]$r.percentage_value
-  if (-not $stoneBest.ContainsKey($k) -or $v0 -gt $stoneBest[$k]) { $stoneBest[$k] = $v0; $stoneOwner[$k] = $p0.summary.primary.pokemon_name } } } }
+# 메가스톤 → 주인 전국도감 번호 (calc-extra #STONES, 계산기와 같은 대응표)
+$stoneDex = @{}; $stSec = ''
+foreach ($l in (Get-Content "$Dir\calc-extra.txt" -Encoding UTF8)) { if ($l.StartsWith('#')) { $stSec = $l; continue }; if ($stSec -eq '#STONES') { $stF = $l -split '\|'; $stoneDex[$stF[0]] = $stF[1] } }
 $usedAb = @{}; $usedMv = @{}; $usedIt = @{}
 $report = New-Object System.Collections.Generic.List[string]
 
@@ -124,7 +121,7 @@ $buildSets = {
   $regional = "$($prim.form_kind)" -match '^(Alolan|Galarian|Hisuian|Paldean)'
   $megaForms = @($p.summary.forms | Where-Object { $_.form_kind -like 'Mega*' -and -not $regional })
   $isStone = { param($it) return ((Ko-Item $it) -match '나이트[XYZ]?$') }
-  $items = @($items | Where-Object { -not (& $isStone $_) -or ($megaForms.Count -gt 0 -and $stoneOwner[(Norm $_)] -eq $prim.pokemon_name) })
+  $items = @($items | Where-Object { -not (& $isStone $_) -or ($megaForms.Count -gt 0 -and $stoneDex[(Norm $_)] -eq $dex) })
   $chosen = @()
   if ($items.Count -gt 0) { $chosen += $items[0]; $alt = $items | Select-Object -Skip 1 | Where-Object { (& $isStone $_) -ne (& $isStone $items[0]) } | Select-Object -First 1; if (-not $alt -and $items.Count -gt 1) { $alt = $items[1] }; if ($alt) { $chosen += $alt } } else { $chosen += '' }
   $sets = @()

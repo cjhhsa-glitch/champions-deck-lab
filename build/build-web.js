@@ -61,8 +61,8 @@ const moveKo = {}, abilKo = {}, natKo = {};
 { const en = {}, ko = {}; for (const r of csv('move_names.csv')) { if (r.local_language_id === '9') en[r.move_id] = r.name; else if (r.local_language_id === '3') ko[r.move_id] = r.name; } for (const id in en) if (ko[id]) moveKo[norm(en[id])] = ko[id]; }
 { const en = {}, ko = {}; for (const r of csv('ability_names.csv')) { if (r.local_language_id === '9') en[r.ability_id] = r.name; else if (r.local_language_id === '3') ko[r.ability_id] = r.name; } for (const id in en) if (ko[id]) abilKo[norm(en[id])] = ko[id]; }
 { const ident = {}; for (const r of csv('natures.csv')) ident[r.id] = r.identifier; for (const r of csv('nature_names.csv')) if (r.local_language_id === '3') natKo[norm(ident[r.nature_id])] = r.name; }
-const calcAbil = {}, calcItem = {};
-{ let s = ''; for (const l of calc) { if (l.startsWith('#')) { s = l; continue; } const f = l.split('|'); if (s === '#ABILITIES') calcAbil[f[0]] = f[1]; if (s === '#ITEMS') calcItem[f[0]] = f[1]; } }
+const calcAbil = {}, calcItem = {}, calcMove = {}, stoneDex = {};   // stoneDex: 메가스톤 → 주인 전국도감 번호 (계산기와 같은 대응표)
+{ let s = ''; for (const l of calc) { if (l.startsWith('#')) { s = l; continue; } const f = l.split('|'); if ((s === '' || s === '#MOVES') && f.length > 8) calcMove[f[0]] = 1; if (s === '#ABILITIES') calcAbil[f[0]] = f[1]; if (s === '#STONES') stoneDex[f[0]] = f[1]; if (s === '#ITEMS') calcItem[f[0]] = f[1]; } }
 // 새 데이터에 해설이 아직 없는 특성·도구가 나오면 게임 속 공식 설명(PokeAPI, calc-extra)으로 채움 → 매일 업데이트가 멈추지 않게
 const notesFilled = [];
 {
@@ -88,15 +88,12 @@ for (const p of idx.pokemon) for (const n of [p.name, p.battleName, p.showdownNa
 const rosterIds = new Set(roster.map(l => l.split('|')[0]));
 
 const missing = new Set();
-const stoneTop = {};
 function usage(dir) {
   const out = {};
   for (const f of fs.readdirSync(path.join(SRC, dir))) {
     if (!f.endsWith('.json')) continue;
     const j = JSON.parse(fs.readFileSync(path.join(SRC, dir, f), 'utf8').replace(/^\uFEFF/, ''));
     const id = j.showdownId;
-    // 메가스톤 주인(그 스톤을 가장 높은 비율로 든 포켓몬) — 로스터 밖 포켓몬도 포함해서 셈
-    for (const r of (Array.isArray(j.rows) ? j.rows : j.daily && j.daily[0] ? j.daily[0].rows || [] : [])) if (r.category === 'held_item' && /나이트[XYZ]?$/.test(calcItem[norm(r.name)] || '')) { const k = norm(r.name), v = +r.percentage_value || 0; if (!stoneTop[k] || v > stoneTop[k].v) stoneTop[k] = { v, id }; }
     if (!rosterIds.has(id)) { missing.add('notinroster:' + id); continue; }
     // 현재 시즌 집계는 j.rows, 이전 시즌 일간 데이터는 j.daily[0].rows
     const day = !Array.isArray(j.rows) && Array.isArray(j.daily) && j.daily.length ? j.daily[0] : null;
@@ -196,6 +193,8 @@ if (fs.existsSync(path.join(SRC, 'teams.json'))) {
     const nr = natRow[norm(m.nature)], natureKo = natKo[norm(m.nature)];
     if (!nr || !natureKo) return drop('성격:' + m.nature);
     const mvIds = m.moves.map(norm);
+    // 공격 기술은 계산기 데이터에 있어야 함 (진흙폭탄·아이스볼 등 로스터 세트에 없는 기술은 피해 계산 불가)
+    if (mvIds.some(k => moveKo[k] && moveRow[k] && moveRow[k].damage_class_id !== '1' && !calcMove[k])) return drop('계산기에 없는 기술');
     if (mvIds.length < 1 || mvIds.some(k => !moveKo[k] || !moveRow[k])) return drop('기술:' + m.moves.filter(x => !moveKo[norm(x)]).join(','));
     // 메가스톤이면 메가 폼
     let name = f[2], types = f[3], ab = abKo, isMega = false, fst = f[6], megaAbN = '';
@@ -203,8 +202,7 @@ if (fs.existsSync(path.join(SRC, 'teams.json'))) {
     const mm = /나이트([XYZ]?)$/.exec(itemKo || '');
     if (mm) {
       // 남의 메가스톤이거나 지역 폼(알로라 라이츄 등)이면 메가진화 불가 → 잘못 적힌 팀으로 보고 뺌
-      const own = stoneTop[itK] && idxById[stoneTop[itK].id], spName = p && p.summary.primary.pokemon_name;
-      if (!own || own.summary.primary.pokemon_name !== spName || /^(Alolan|Galarian|Hisuian|Paldean)/.test(p.summary.primary.form_kind || '')) return drop('메가스톤 주인 불일치');
+      if (stoneDex[itK] !== f[1] || /^(Alolan|Galarian|Hisuian|Paldean)/.test(p.summary.primary.form_kind || '')) return drop('메가스톤 주인 불일치');
     }
     if (mm && forms.length) {
       const suf = mm[1];
@@ -247,7 +245,7 @@ if (fs.existsSync(path.join(SRC, 'teams.json'))) {
       if (sets.some(x => !x)) return;
       if (new Set(sets.map(x => x.dex)).size !== 6) return drop('종 중복');
       const its = sets.map(x => x.item).filter(Boolean); if (new Set(its).size !== its.length) return drop('도구 중복');
-      tourn.teams.push({ e: ei, rk: t.placing, who: t.player, w: t.w, l: t.l, t: t.t, ids: sets.map(x => x.sid), sets: sets.map(x => x.s) });
+      tourn.teams.push({ e: ei, rk: t.placing, who: String(t.player || '').replace(/\s*\b(undefined|null)\b/g, '').trim() || '(이름 없음)', w: t.w, l: t.l, t: t.t, ids: sets.map(x => x.sid), sets: sets.map(x => x.s) });
       used++;
     });
     tourn.events.push({ name: ev.name, date: ev.date, players: ev.players, n: used });
@@ -256,7 +254,7 @@ if (fs.existsSync(path.join(SRC, 'teams.json'))) {
   const wilson = (w, n) => { if (!n) return 0; const z = 1.2816, p = w / n; return (p + z * z / (2 * n) - z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n); };
   tourn.total = tourn.teams.length;
   tourn.teams.forEach(t => { const n = t.w + t.l + t.t; t.sc = Math.round(wilson(t.w + t.t / 2, n) * 1000) / 1000; });
-  tourn.teams = tourn.teams.filter(t => t.w + t.l >= 5 && t.w / (t.w + t.l) >= 0.65).sort((a, b) => b.sc - a.sc || b.w - a.w).slice(0, 150);
+  tourn.teams = process.env.CDL_ALL_TEAMS ? tourn.teams : tourn.teams.filter(t => t.w + t.l >= 5 && t.w / (t.w + t.l) >= 0.65).sort((a, b) => b.sc - a.sc || b.w - a.w).slice(0, 150);   // CDL_ALL_TEAMS=1: 전부 넣어 점검용
 }
 
 // ── 4. 이미지 파일 ──
