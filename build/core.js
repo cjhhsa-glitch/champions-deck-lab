@@ -422,7 +422,12 @@ function describeDoubles(team, ace) {
   var back = orderBy(rest, [
     [function (m) { return coverCount(ace, m) + (m.has("I") ? 1 : 0) + (m.has("Q") || m.has("T") ? 1 : 0); }, true],
     [function (m) { return m.speciesId in aceRank ? 10 - aceRank[m.speciesId] : 0; }, true]
-  ]).slice(0, 2);
+  ]);
+  // 반대 날씨 담당(비 + 쾌청 등)은 같이 내면 서로 덮어씀 → 한 마리만 선출 (대회 파티는 상대에 따라 바꿔 내는 구성이 있음)
+  var clashW = function (m, sel) { var w = m.weather(); return w !== null && sel.some(function (o) { return o.weather() !== null && o.weather() !== w; }); };
+  var ordered = back; back = [];
+  ordered.forEach(function (m) { if (back.length < 2 && !clashW(m, [partner, ace].concat(back))) back.push(m); });
+  ordered.forEach(function (m) { if (back.length < 2 && back.indexOf(m) < 0) back.push(m); });
   var dc = [partner, back[0], back[1], ace]; dc.ace = ace;
   return {
     format: "D", team: team, ace: ace, type: type, title: ace.name + " 중심 더블 " + type,
