@@ -47,20 +47,31 @@ function selfTest() {
   return /\[self-test\] PASS\s*$/.test(out);
 }
 
+// 원본 사이트 접속 실패(잠깐 다운·연결 끊김)는 이번 회차만 건너뜀 → 3시간 뒤 다시 시도.
+// 단, 마지막으로 성공한 데이터가 48시간보다 오래됐으면 진짜 문제일 수 있으니 실패로 알림.
+const STALE_H = 48;
+function skipOrFail(old, e) {
+  const h = old.generatedAt ? (Date.now() - Date.parse(old.generatedAt)) / 3600e3 : Infinity;
+  if (h < STALE_H) { console.log('::warning::원본 데이터를 못 받음 (' + (e && e.message || e) + ') — 이번 회차는 건너뜀 (마지막 데이터 ' + Math.round(h) + '시간 전)'); process.exit(0); }
+  console.error('원본 데이터를 ' + STALE_H + '시간 넘게 못 받음 — 확인 필요'); throw e;
+}
+
 (async () => {
   const old = fs.existsSync(STAMP) ? JSON.parse(fs.readFileSync(STAMP, 'utf8')) : {};
   let idx;
   if (noFetch) idx = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'));
   else {
-    console.log('▶ 배틀 데이터 목록 받기');
-    idx = await fetchIndex();
-    console.log('  집계 ' + idx.generatedAt + ' (버전 ' + idx.dataVersion + ')');
-    console.log('▶ 실제 대회 파티 받기');
-    run(process.execPath, ['fetch-teams.js']);
+    try {
+      console.log('▶ 배틀 데이터 목록 받기');
+      idx = await fetchIndex();
+      console.log('  집계 ' + idx.generatedAt + ' (버전 ' + idx.dataVersion + ')');
+      console.log('▶ 실제 대회 파티 받기');
+      run(process.execPath, ['fetch-teams.js']);
+    } catch (e) { skipOrFail(old, e); }
   }
   const th = teamsHash();
   if (!force && old.dataVersion === idx.dataVersion && old.teams === th) { console.log('변경 없음 — 끝'); return; }
-  if (!noFetch) { console.log('▶ 포켓몬별 사용률 받기'); await fetchRows(idx); }
+  if (!noFetch) { console.log('▶ 포켓몬별 사용률 받기'); try { await fetchRows(idx); } catch (e) { skipOrFail(old, e); } }
   console.log('▶ 로스터·세트 만들기 (gen.ps1)');
   run(process.platform === 'win32' ? 'powershell' : 'pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(HERE, 'gen.ps1'), '-Dir', DATA]);
   console.log('▶ cdl.js 만들기');

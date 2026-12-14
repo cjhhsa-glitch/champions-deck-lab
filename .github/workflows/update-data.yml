@@ -23,6 +23,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      # 지난번에 받은 대회 파티를 보관 → 대회 사이트가 잠깐 안 될 때 그 대회는 지난번 것을 씀
+      - uses: actions/cache@v6
+        with:
+          path: build/data/teams.json
+          key: teams-${{ github.run_id }}
+          restore-keys: teams-
       - name: 데이터 받기 · 빌드 · 자체 시험
         run: node build/update.js ${{ github.event_name != 'schedule' && '--force' || '' }}
       - name: 바뀌었으면 올리기
@@ -33,5 +39,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "Data update: battle data $(node -p "require('./build/data/stamp.json').generatedAt")"
-          git pull -q --rebase origin main
-          git push -q origin HEAD:main
+          # 그사이 다른 커밋이 올라와 겹치면 이번 회차는 넘김 (다음 회차·push 빌드가 다시 만듦)
+          for i in 1 2 3; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true; sleep 10
+          done
+          echo "::warning::올리기 충돌 — 이번 회차는 넘김"
