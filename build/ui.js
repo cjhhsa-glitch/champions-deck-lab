@@ -326,6 +326,11 @@ function guideProblemsD(d) {
   if (/ 설치$|^(쾌청|비|모래바람|설경) 깔기$|견제$|조절$/.test(Roles.describe(d.ace, ctx)) && Roles.describe(d.ace, ctx).indexOf("겸용") < 0 && Roles.describe(d.ace, ctx, "core") !== Roles.describe(d.ace, ctx, "plain")) why.push("에이스를 보조 역할로");
   return why;
 }
+// 견제 목록에 내구 1위가 또 적혔는지. 이름은 통째로 비교 ("장침바루(" 안에 "침바루("가 들어 있어 일부만 보면 다른 포켓몬을 같다고 착각함)
+function sameBulkTwice(g, team) {
+  var bp = /물리 공격수가 많은 상대: 견제 ([^\n]*?) \+ 물리 내구 1위 ([^\n]*)/.exec(g);
+  return !!bp && team.some(function (m) { return bp[2].indexOf(m.name + "(") === 0 && (", " + bp[1]).indexOf(", " + m.name + "(") >= 0; });
+}
 function guideProblemsS(d) {
   var ctx = Roles.order(d), g = Explain.deckGuide(d), why = [], ar = Roles.describe(d.ace, ctx);
   if (/^(기합의띠|\S+ 교체 연결|\S+ 견제)/.test(ar)) why.push("에이스 역할 " + ar);
@@ -334,7 +339,7 @@ function guideProblemsS(d) {
   if (g.indexOf("회복 회복") >= 0) why.push("'회복 회복'");
   if (g.indexOf("날씨를 까는 동료 뒤에 내기") >= 0 && !d.team.some(function (m) { return m.weather() !== null && d.team.some(function (o) { return o.abuses() === m.weather(); }); })) why.push("날씨 동료 없는데 '동료 뒤에'");
   var sl = /가장 느린 공격수 \S+(?: \([^)]*\))?\((\d+)\)/.exec(g); if (sl && +sl[1] > 90) why.push("느리지 않은 트릭룸 요원 " + sl[1]);
-  var bp = /견제 ([^\n+]*) \+ 물리 내구 1위 ([^(]+)\(/.exec(g); if (bp && bp[1].indexOf(bp[2].trim() + "(") >= 0) why.push("견제·내구 1위 중복");
+  if (sameBulkTwice(g, d.team)) why.push("견제·내구 1위 중복");
   return why;
 }
 var TopTeams = (function () {
@@ -3770,6 +3775,8 @@ function selfTest() {
     var why = guideProblemsS(d);
     if (why.length) { sN++; if (sN <= 3) bad("싱글 가이드: " + d.title + " — " + why.join(", ")); }
   });
+  var dupT = [{ name: "침바루" }, { name: "장침바루" }, { name: "라이츄 (알로라의 모습)" }], dupL = "◇ 물리 공격수가 많은 상대: 견제 ";
+  if (sameBulkTwice(dupL + "장침바루(위협) + 물리 내구 1위 침바루(HP 1) 선출", dupT) || !sameBulkTwice(dupL + "장침바루(위협), 침바루(위협) + 물리 내구 1위 침바루(HP 1) 선출", dupT) || !sameBulkTwice(dupL + "라이츄 (알로라의 모습)(리플렉터) + 물리 내구 1위 라이츄 (알로라의 모습)(HP 1) 선출", dupT)) bad("싱글 가이드: 견제·내구 중복 검사가 이름을 잘못 비교");
   if (!sN) log.push("ok   싱글 운영 가이드 " + sDecks.length + "개(랜덤 60 + 최강 30) 에이스 역할·기합의띠 투입·날씨 동료·선공기·트릭룸 요원·중복 표기 정상");
   if (fail === gb) log.push("ok   더블 운영 가이드 " + gDecks.length + "개(대회 " + tops.length + " + 랜덤 60) 메가진화 날씨·메가 여러 개·트릭룸 예비·트릭룸 중 스피드 조절·반대 날씨·첫 턴 기술·에이스 역할 정상");
   // 배틀 시뮬레이터: 최저 난수로 쓰면 계산기 최저 피해만큼 정확히 줄어드는지, 변화기·초기화·자리 바꾸기
