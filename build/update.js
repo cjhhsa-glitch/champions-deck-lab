@@ -17,9 +17,9 @@ const STAMP = path.join(DATA, 'stamp.json');
 const force = process.argv.includes('--force'), noFetch = process.argv.includes('--no-fetch');
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: HERE, stdio: 'inherit', env: Object.assign({}, process.env, { CDL_DATA: DATA }) });
 
-function teamsHash() {
+function teamsHash() {   // 받은 시각(got)은 빼고 내용만 비교
   const t = JSON.parse(fs.readFileSync(path.join(DATA, 'teams.json'), 'utf8'));
-  return crypto.createHash('sha1').update(JSON.stringify([t.regulation, t.since, t.events])).digest('hex').slice(0, 12);
+  return crypto.createHash('sha1').update(JSON.stringify([t.regulation, t.since, t.events.map(e => Object.assign({}, e, { got: undefined }))])).digest('hex').slice(0, 12);
 }
 
 function findChrome() {

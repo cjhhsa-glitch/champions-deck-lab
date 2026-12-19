@@ -8,10 +8,11 @@ const path = require('path');
 const SRC = process.env.CDL_DATA || path.join(__dirname, 'data');
 const REG = 'M-D', SINCE = '2026-12-02', MIN_PLAYERS = 16;
 const API = 'https://play.limitlesstcg.com/api';
+const SETTLE_H = 48;   // 시작하고 이만큼 지난 뒤에 받은 순위는 확정으로 보고 다시 받지 않음
 const OLD_REG = /\bM-?[ABC]\b|Reg\.?\s*M-?[ABC]\b|REG\s*M[ABC]\b/i;
 
 const sleep = ms => new Promise(res => setTimeout(res, ms));
-// 연결 끊김·서버 오류·요청 제한(429)은 기다렸다 다시 시도 (2·4·8·16초, 429면 Retry-After 만큼, 최대 60초)
+// 연결 끊김·서버 오류·요청 제한(429)은 기다렸다 다시 시도 (2·4·8·16초, 429면 Retry-After 만큼 — 이 사이트는 5분에 50번까지라 최대 5분 남짓)
 async function get(url) {
   let last = '';
   for (let i = 0; i < 5; i++) {
@@ -21,7 +22,7 @@ async function get(url) {
       if (r.ok) return r.json();
       last = 'HTTP ' + r.status;
       if (r.status === 404) break;
-      const ra = +r.headers.get('retry-after'); if (r.status === 429 && ra > 0) wait = Math.min(60000, ra * 1000);
+      const ra = +r.headers.get('retry-after'); if (r.status === 429 && ra > 0) wait = Math.min(310000, (ra + 1) * 1000);
     } catch (e) { last = e.message; }
     if (i < 4) await sleep(wait);
   }
@@ -35,7 +36,7 @@ async function get(url) {
   const prevEv = {}; if (prev) for (const e of prev.events) prevEv[e.id] = e;
   const list = [];
   try {
-  for (let page = 1; page <= 6; page++) {
+  for (let page = 1; page <= 30; page++) {   // 시작일에 닿으면 멈춤 (30쪽 = 1500개는 안전 한도)
     const t = await get(`${API}/tournaments?game=VGC&limit=50&page=${page}`);
     if (!t.length) break;
     list.push(...t);
@@ -49,8 +50,12 @@ async function get(url) {
   let failed = 0, streak = 0;   // 3번 연속 실패하면 사이트가 안 되는 것으로 보고 나머지는 바로 지난번 것 사용 (실행 시간 제한)
   const events = list.filter(t => t.date.slice(0, 10) >= SINCE && t.players >= MIN_PLAYERS && !OLD_REG.test(t.name) && (t.format === 'CUSTOM' || t.format === 'M-C' || /M-?D/i.test(t.name)));
   const out = { regulation: REG, since: SINCE, fetched: new Date().toISOString(), source: 'Limitless (play.limitlesstcg.com)', events: [] };
+  // 확정된 대회인지: 시작 48시간 뒤에 받은 것 + 참가 인원 그대로 + 파티가 있음. got(받은 시각)이 없는 예전 보관본은 다시 받음
+  const settled = ev => { const p = prevEv[ev.id]; return !!p && !!p.got && p.teams.length > 0 && p.players === ev.players && Date.parse(p.got) - Date.parse(ev.date) >= SETTLE_H * 3600e3; };
+  let reused = 0;
   for (const ev of events) {
     let st;
+    if (settled(ev)) { out.events.push(Object.assign({}, prevEv[ev.id], { name: ev.name, date: ev.date.slice(0, 10) })); reused++; continue; }
     try { if (streak >= 3) throw new Error('연속 실패로 생략'); st = await get(`${API}/tournaments/${ev.id}/standings`); streak = 0; await sleep(200); }
     catch (e) {
       failed++; streak++;
@@ -62,13 +67,13 @@ async function get(url) {
       placing: p.placing, player: p.name, w: p.record.wins, l: p.record.losses, t: p.record.ties,
       team: p.decklist.map(m => ({ id: m.id, name: m.name, item: m.item || '', ability: m.ability || '', nature: m.nature || '', moves: m.attacks || [] }))
     }));
-    out.events.push({ id: ev.id, name: ev.name, date: ev.date.slice(0, 10), players: ev.players, teams });
+    out.events.push({ id: ev.id, name: ev.name, date: ev.date.slice(0, 10), players: ev.players, got: new Date().toISOString(), teams });
     console.log(ev.date.slice(0, 10), ev.players, ev.name, '→', teams.length);
   }
   // 절반 넘게 실패하면 접속 문제로 보고, 지난번 결과가 있으면 그대로 둠
-  if (prev && failed > events.length / 2) { console.log('::warning::대회 ' + failed + '/' + events.length + '개를 못 받음 — 지난번 대회 파티를 그대로 씀'); return; }
+  if (prev && failed > (events.length - reused) / 2 && failed > 2) { console.log('::warning::대회 ' + failed + '/' + (events.length - reused) + '개를 못 받음 — 지난번 대회 파티를 그대로 씀'); return; }
   if (!out.events.length && events.length) throw new Error('대회 파티를 하나도 못 받음');
   if (failed) console.log('::warning::대회 ' + failed + '개를 못 받음 (지난번 것 사용 또는 건너뜀)');
   fs.writeFileSync(OUT, JSON.stringify(out));
-  console.log('events', out.events.length, 'teams', out.events.reduce((a, e) => a + e.teams.length, 0));
+  console.log('events', out.events.length, 'teams', out.events.reduce((a, e) => a + e.teams.length, 0), '(보관본', reused + ', 새로 받음', (out.events.length - reused) + ')');
 })().catch(e => { console.error(e); process.exit(1); });
