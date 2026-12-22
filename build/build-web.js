@@ -48,7 +48,7 @@ for (const l of calcAll) {
   else calc.push(sec === '#MOVES' ? champMove(l) : l);
 }
 function champMove(l) {
-  const f = l.split('|'), c = CH.moves[f[0]]; if (!c) return l;
+  const f = l.split('|'), c = Object.assign({ flags: CH.flags[f[0]] }, CH.moves[f[0]]);
   if (c.type) f[2] = c.type; if (c.power) f[3] = String(c.power); if (c.acc) f[5] = String(c.acc); if (c.flags) f[8] = c.flags; if (c.sec) f[11] = '1';
   return f.join('|');
 }

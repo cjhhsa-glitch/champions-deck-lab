@@ -12,6 +12,14 @@
     "direclaw": { "sec": ["dire", 30, 0] },
     "crushclaw": { "flags": "ck" }, "shadowclaw": { "flags": "ck" }, "dragonclaw": { "flags": "ck" }, "doubleshock": { "flags": "cp" }
   },
+  "_flags": "PokeAPI 에 분류가 비어 있는 최근 세대 기술 (c 접촉 · k 베기 · p 펀치 · b 물기 · s 소리 · l 탄 · u 파동)",
+  "flags": {
+    "trailblaze": "c", "temperflare": "c", "icespinner": "c", "wavecrash": "c", "pounce": "c", "alluringvoice": "s",
+    "upperhand": "c", "psychicnoise": "s", "hardpress": "c", "ragingbull": "c", "supercellslam": "c", "comeuppance": "c",
+    "axekick": "c", "headlongrush": "cp", "ceaselessedge": "ck", "psyshieldbash": "c", "stoneaxe": "ck", "direclaw": "c",
+    "torchsong": "s", "aquastep": "c", "populationbomb": "ck", "bitterblade": "ck", "jetpunch": "cp", "mortalspin": "c",
+    "ragefist": "cp", "kowtowcleave": "ck", "glaiverush": "c", "syrupbomb": "l"
+  },
   "notes": {
     "ab": {
       "독폭주": "독 상태면 물리 기술 위력 2배",

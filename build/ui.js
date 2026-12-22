@@ -3592,6 +3592,12 @@ function selfTest() {
   att.ability = "toxicboost"; att.status = "tox"; chk(DamageCalc.run(att, dfn, eq, new CalcField()), 178, 211, "독폭주 2배"); att.status = ""; chk(DamageCalc.run(att, dfn, eq, new CalcField()), 90, 106, "독 아닐 때 독폭주"); att.ability = "";
   // 챔피언스에서 본가와 다른 기술 값이 들어갔는지 (champions.json)
   [["스톤샤워", "acc", 95], ["강철날개", "acc", 100], ["얼음숨결", "acc", 100], ["만나자마자", "power", 100], ["베어가르기", "power", 80], ["골드러시", "acc", 95]].forEach(function (x) { var m = CalcData.moveByKo[x[0]]; if (!m || m[x[1]] !== x[2]) bad("챔피언스 기술 값: " + x[0] + " " + (m && m[x[1]]) + " (기대 " + x[2] + ")"); });
+  // 최근 세대 기술의 분류(접촉·펀치·베기·소리)가 채워졌는지 — 특성 배율까지
+  [["웨이브태클", "c"], ["아쿠아스텝", "c"], ["제트펀치", "p"], ["분노의주먹", "p"], ["도각참", "k"], ["플레어송", "s"]].forEach(function (x) { var m = CalcData.moveByKo[x[0]]; if (!m || m.flags.indexOf(x[1]) < 0) bad("기술 분류 없음: " + x[0] + " " + x[1]); });
+  [["toughclaws", "웨이브태클", 1.3], ["ironfist", "제트펀치", 1.2], ["sharpness", "도각참", 1.5], ["punkrock", "플레어송", 1.3]].forEach(function (x) {
+    var m = CalcData.moveByKo[x[1]], p0 = DamageCalc.run(att, dfn, m, new CalcField()).maxTotal; att.ability = x[0]; var p1 = DamageCalc.run(att, dfn, m, new CalcField()).maxTotal; att.ability = "";
+    if (Math.abs(p1 / p0 - x[2]) > 0.06) bad("분류 특성 배율: " + x[0] + " " + x[1] + " " + p0 + "→" + p1);
+  });
   if (BS_SEC.rockslide[2] !== 20 || BS_SEC.ironhead[2] !== 20 || BS_SEC.moonblast[3] !== 10 || BS_SEC.direclaw[1] !== 30) bad("챔피언스 추가 효과 확률");
   att.boost[1] = 2; chk(DamageCalc.run(att, dfn, eq, new CalcField()), 178, 211, "공격+2"); att.boost[1] = 0;
   var fly = new CalcSide(); fly.form = tform([9], dfn.form.stats);
