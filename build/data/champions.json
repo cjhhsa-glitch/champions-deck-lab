@@ -1,0 +1,27 @@
+{
+  "_": "본가(PokeAPI) 값과 다른 챔피언스 값. build-web.js 와 gen.ps1 이 읽어서 덮어씀. 패치가 나오면 여기만 고치면 됨. 출처: Serebii Updated Attacks / Updated Abilities, Pokemon Showdown champions mod (2026-12-22 대조)",
+  "moves": {
+    "anchorshot": { "power": 90 }, "appleacid": { "power": 90 }, "beakblast": { "power": 120 }, "bonerush": { "power": 30 },
+    "crabhammer": { "acc": 95 }, "firelash": { "power": 90 }, "firstimpression": { "power": 100 }, "frostbreath": { "acc": 100 },
+    "gravapple": { "power": 90 }, "infernalparade": { "power": 65 }, "makeitrain": { "acc": 95 }, "metalsound": { "acc": 100 },
+    "meteorassault": { "power": 170 }, "mountaingale": { "power": 120 }, "nightdaze": { "power": 90 }, "psyshieldbash": { "power": 90 },
+    "screech": { "acc": 100 }, "slash": { "power": 80 }, "snipeshot": { "power": 85 }, "spiritshackle": { "power": 90 },
+    "steelwing": { "acc": 100 }, "syrupbomb": { "acc": 90 }, "tropkick": { "power": 85 },
+    "growth": { "type": "Grass" }, "snaptrap": { "type": "Steel" },
+    "rockslide": { "acc": 95, "flinch": 20 }, "ironhead": { "flinch": 20 }, "moonblast": { "statChance": 10 },
+    "direclaw": { "sec": ["dire", 30, 0] },
+    "crushclaw": { "flags": "ck" }, "shadowclaw": { "flags": "ck" }, "dragonclaw": { "flags": "ck" }, "doubleshock": { "flags": "cp" }
+  },
+  "notes": {
+    "ab": {
+      "독폭주": "독 상태면 물리 기술 위력 2배",
+      "타오르는불꽃": "불꽃 기술을 무효로 하고, 이후 자신의 불꽃 기술 1.5배 (메가진화해도 유지)",
+      "굳건한신념": "기술을 끌어당기는 효과와 상대의 대타출동을 무시 — 싱글에선 메가진화 능력치가 핵심"
+    },
+    "st": { "독실": "상대를 독 상태로 만들고 스피드 2랭크 하락" },
+    "at": {
+      "골드러시": "강력한 강철 특수기, 사용 후 특공 2랭크 하락", "문포스": "10% 확률로 상대 특공 1랭크 하락",
+      "스톤샤워": "20% 확률로 풀죽음", "아이언헤드": "20% 확률로 풀죽음", "페이탈클로": "30% 확률로 독·마비·잠듦 중 하나"
+    }
+  }
+}

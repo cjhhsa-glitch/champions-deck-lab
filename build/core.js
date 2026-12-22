@@ -1122,6 +1122,7 @@ var DamageCalc = (function () {
     if (A === "ironfist" && has(mv, "p")) { bpMods.push(4915); n.push("철주먹 ×1.2"); }
     if (A === "strongjaw" && has(mv, "b")) { bpMods.push(6144); n.push("옹골찬턱 ×1.5"); }
     if (A === "megalauncher" && has(mv, "u")) { bpMods.push(6144); n.push("메가런처 ×1.5"); }
+    if (A === "toxicboost" && (a.status === "psn" || a.status === "tox") && physical) { bpMods.push(8192); n.push("독폭주: 위력 ×2"); }  // 챔피언스 12/2 패치 (본가는 1.5배)
     if (A === "sharpness" && has(mv, "k")) { bpMods.push(6144); n.push("예리함 ×1.5"); }
     if (A === "toughclaws" && has(mv, "c")) { bpMods.push(5325); n.push("단단한발톱 ×1.3"); }
     if (A === "sheerforce" && mv.secondary) { bpMods.push(5325); n.push("우격다짐 ×1.3 (추가 효과 없어짐)"); }
@@ -1153,7 +1154,7 @@ var DamageCalc = (function () {
     var atk = applyBoost(src.stat(atkIdx), aStage);
     if ((A === "hugepower" || A === "purepower") && atkIdx === 1) { atkMods.push(8192); n.push(Ab(A) + ": 공격 ×2"); }
     if (A === "guts" && a.status !== "" && physical) { atkMods.push(6144); n.push("근성: 공격 ×1.5"); }
-    if (A === "toxicboost" && (a.status === "psn" || a.status === "tox") && physical) { atkMods.push(6144); n.push("독폭주: 공격 ×1.5"); }
+    if (a.flash && type === 1) { atkMods.push(6144); n.push("타오르는불꽃 발동 ×1.5"); }
     if (A === "hustle" && physical) { atkMods.push(6144); n.push("의욕: 공격 ×1.5"); }
     if (A === "solarpower" && !physical && weather === "sun") { atkMods.push(6144); n.push("선파워: 특공 ×1.5"); }
     if (a.curHp() * 3 <= a.maxHp() && ((A === "blaze" && type === 1) || (A === "torrent" && type === 2) || (A === "overgrow" && type === 4) || (A === "swarm" && type === 11))) { atkMods.push(6144); n.push(Ab(A) + ": HP 1/3 이하 ×1.5"); }

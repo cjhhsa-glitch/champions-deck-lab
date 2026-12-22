@@ -1711,7 +1711,7 @@ var ST_MSG = { brn: "화상을 입었다!", psn: "독에 걸렸다!", tox: "맹�
 // 공격기 추가 효과 (PokeAPI move_meta): id → [상태 이상(par·slp·frz·brn·psn·tox·conf·tri), 확률 %, 풀죽음 확률 %] · 얼음을 녹이는 기술
 var BS_SEC = (DATA.build && DATA.build.sec) || {}, BS_THAW = {};
 ((DATA.build && DATA.build.thaw) || []).forEach(function (id) { BS_THAW[id] = 1; });
-var SEC_KO = { par: "마비", slp: "잠듦", frz: "얼음", brn: "화상", psn: "독", tox: "맹독", conf: "혼란", tri: "마비·화상·얼음 중 하나" };
+var SEC_KO = { par: "마비", slp: "잠듦", frz: "얼음", brn: "화상", psn: "독", tox: "맹독", conf: "혼란", tri: "마비·화상·얼음 중 하나", dire: "독·마비·잠듦 중 하나" };
 function statDelta(d) { return (d > 0 ? "+" : "−") + Math.abs(d); }
 function secText(id) {
   var e = BS_SEC[id]; if (!e) return "";
@@ -1743,7 +1743,7 @@ var BS_PROTECT = ["방어", "판별", "킹실드", "니들가드", "토치카", 
 var BS_RECOIL = { bravebird: 3, flareblitz: 3, woodhammer: 3, doubleedge: 3, wavecrash: 3, volttackle: 3, headsmash: 2, lightofruin: 2, wildcharge: 4, takedown: 4, submission: 4, headcharge: 4 };
 var BS_HPCOST = { mindblown: 1, steelbeam: 1, chloroblast: 1 };
 var BS_DRAIN = { gigadrain: 0.5, drainpunch: 0.5, hornleech: 0.5, leechlife: 0.5, paraboliccharge: 0.5, bitterblade: 0.5, absorb: 0.5, megadrain: 0.5, drainingkiss: 0.75, oblivionwing: 0.75 };
-var BS_AFTER = { dracometeor: { 3: -2 }, overheat: { 3: -2 }, leafstorm: { 3: -2 }, fleurcannon: { 3: -2 }, psychoboost: { 3: -2 }, makeitrain: { 3: -1 },
+var BS_AFTER = { dracometeor: { 3: -2 }, overheat: { 3: -2 }, leafstorm: { 3: -2 }, fleurcannon: { 3: -2 }, psychoboost: { 3: -2 }, makeitrain: { 3: -2 },
   closecombat: { 2: -1, 4: -1 }, headlongrush: { 2: -1, 4: -1 }, armorcannon: { 2: -1, 4: -1 }, superpower: { 1: -1, 2: -1 }, hammerarm: { 5: -1 }, icehammer: { 5: -1 },
   vcreate: { 2: -1, 4: -1, 5: -1 }, spinout: { 5: -2 }, flamecharge: { 5: 1 }, aquastep: { 5: 1 }, trailblaze: { 5: 1 }, rapidspin: { 5: 1 }, esperwing: { 5: 1 },
   poweruppunch: { 1: 1 }, torchsong: { 3: 1 }, scaleshot: { 2: -1, 5: 1 } };
@@ -1777,7 +1777,7 @@ function describeStatusMove(ko) {
   if (BS_SELF[ko]) return "자신 " + p(BS_SELF[ko]);
   if (BS_FOE[ko]) return "상대 " + p(BS_FOE[ko]);
   if (ko in BS_HEAL) return BS_HEAL[ko] < 0 ? "HP 회복 (날씨에 따라 1/4~2/3)" : "HP " + Math.round(BS_HEAL[ko] * 100) + "% 회복";
-  if (BS_AIL[ko]) return "상대를 " + ST_CHIP[BS_AIL[ko][0]][0] + " 상태로" + (ko === "독실" ? " · 스피드-1" : "");
+  if (BS_AIL[ko]) return "상대를 " + ST_CHIP[BS_AIL[ko][0]][0] + " 상태로" + (ko === "독실" ? " · 스피드-2" : "");
   if (BS_WALL[ko]) return "자기 쪽에 " + BS_WALL[ko][1] + " · 5턴";
   if (BS_WEATHER[ko]) return "날씨를 " + jo(WEATHER_KO[BS_WEATHER[ko]], "으로/로") + " · 5턴";
   if (BS_TERRAIN[ko]) return "필드를 " + jo(TERRAIN_KO[BS_TERRAIN[ko]], "으로/로") + " · 5턴";
@@ -1796,10 +1796,10 @@ function describeStatusMove(ko) {
 
 // 한쪽 진영 상태(함정·소원·순풍·벽 남은 턴) / 나와 있는 포켓몬의 일시 상태(교체하면 사라짐)
 function newFx() { return { rocks: false, spikes: 0, tspikes: 0, web: false, wish: null, healWish: false, tw: 0, walls: { reflect: 0, light: 0, aurora: 0 } }; }
-var BS_VOL = ["conf", "protect", "protN", "endure", "lock", "enc", "taunt", "flinch", "yawn", "seed", "sub", "perish", "curse", "toxN", "out", "lastK", "lastKo", "dbond", "pivot", "recharge"];
+var BS_VOL = ["conf", "protect", "protN", "endure", "lock", "enc", "taunt", "flinch", "yawn", "seed", "sub", "perish", "curse", "toxN", "out", "lastK", "lastKo", "dbond", "pivot", "recharge", "flash"];
 function clearVol(S) {
   S.conf = 0; S.protect = ""; S.protN = 0; S.endure = false; S.lock = -1; S.enc = null; S.taunt = 0; S.flinch = false; S.yawn = 0; S.seed = false; S.sub = 0;
-  S.perish = 0; S.curse = false; S.toxN = 0; S.out = 0; S.lastK = -1; S.lastKo = ""; S.dbond = false; S.pivot = null; S.recharge = false;
+  S.perish = 0; S.curse = false; S.toxN = 0; S.out = 0; S.lastK = -1; S.lastKo = ""; S.dbond = false; S.pivot = null; S.recharge = false; S.flash = false;
 }
 function BattleTab() {
   var self = this;
@@ -1983,9 +1983,11 @@ BattleTab.prototype.calcSide = function (S, pre) {
   var s = S.panel.toSide(), max = s.maxHp(), cur = Math.max(1, Math.min(max, S.hp));
   if (pre && S.megaOn && this.canMega(S)) { s.form = S.mega.form; s.ability = S.mega.ability; s.item = S.mega.stone; }
   s.hpPct = cur >= max ? 100 : Math.max(1, Math.floor(cur * 100 / max));
-  s.curHp = function () { return cur; };
+  s.curHp = function () { return cur; }; s.flash = !!S.flash;
   return s;
 };
+// 대타를 무시하고 맞히는 특성
+function subPass(ab) { return ab === "infiltrator" || ab === "stalwart"; }
 BattleTab.prototype.field = function (T) {
   return new CalcField({
     doubles: this.fmtSel.value === "D", spreadTwo: this.spreadChk.checked, weather: this.weatherSel.value, terrain: this.terrainSel.value, crit: this.critChk.checked,
@@ -2492,7 +2494,7 @@ BattleTab.prototype.statusMove = function (S, T, ko, who, tgt, msgs, bounced) {
     if (o.bounce && !bounced && tAb === "magicbounce") { msgs.push(jo(tgt, "은/는") + " " + CalcData.abilityName(tAb) + "로 기술을 튕겨냈다!"); self.statusMove(T, S, ko, tgt, who, msgs, true); return true; }
     if (sAb === "prankster" && !bounced && T.form.types.indexOf(15) >= 0) { msgs.push(tgt + "에게는 효과가 없는 것 같다… (악 타입은 " + CalcData.abilityName(sAb) + " 변화기를 받지 않음)"); return true; }
     if (tAb === "goodasgold") { msgs.push(jo(tgt, "은/는") + " " + CalcData.abilityName(tAb) + " 때문에 변화 기술을 받지 않는다!"); return true; }
-    if (o.sub && T.sub > 0) { msgs.push("하지만 " + tgt + "의 대타에 막혔다!"); return true; }
+    if (o.sub && T.sub > 0 && !subPass(sAb)) { msgs.push("하지만 " + tgt + "의 대타에 막혔다!"); return true; }
     if (o.acc && self.accChk.checked && BS_ACC[ko] && !(ko === "맹독" && S.form.types.indexOf(7) >= 0) && Math.random() * 100 >= BS_ACC[ko]) { msgs.push("그러나 " + tgt + "에게는 맞지 않았다!"); return true; }
     return false;
   }
@@ -2521,7 +2523,7 @@ BattleTab.prototype.statusMove = function (S, T, ko, who, tgt, msgs, bounced) {
     if (BS_POWDER.indexOf(ko) >= 0 && tAb === "overcoat") { msgs.push(jo(tgt, "은/는") + " " + CalcData.abilityName(tAb) + " 때문에 가루를 받지 않는다!"); return; }
     var why = this.noStatus(T, st, BS_AIL[ko][1]);
     if (why) this.statusFail(T, why, msgs); else this.setStatus(T, st, msgs);
-    if (ko === "독실") this.boosts(T, { 5: -1 }, tgt, msgs, true);
+    if (ko === "독실") this.boosts(T, { 5: -2 }, tgt, msgs, true);
     return;
   }
   if (ko === "하품") {
@@ -2713,11 +2715,13 @@ BattleTab.prototype.hitMove = function (S, T, mv, who, tgt, msgs) {
   var fld = this.field(T);
   if (!fld.crit && this.accChk.checked && Math.random() < 1 / 24) fld.crit = true;
   var r = DamageCalc.run(this.calcSide(S), this.calcSide(T), mv, fld);
-  if (r.error !== null) { msgs.push(r.eff === 0 ? tgt + "에게는 효과가 없는 것 같다… (" + r.error + ")" : r.error); selfKo(); return -1; }
+  if (r.error !== null) { msgs.push(r.eff === 0 ? tgt + "에게는 효과가 없는 것 같다… (" + r.error + ")" : r.error);
+    if (r.eff === 0 && mv.type === 1 && T.panel.abilSel.value === "flashfire" && !T.flash) { T.flash = true; msgs.push(tgt + "의 불꽃 기술 위력이 올라갔다!"); }   // 메가진화해도 유지, 교체하면 사라짐
+    selfKo(); return -1; }
   var mode = this.rollSel.value, dmg = 0;
   r.hitRolls.forEach(function (rolls) { dmg += mode === "min" ? Math.min.apply(null, rolls) : mode === "max" ? Math.max.apply(null, rolls) : rolls[Math.floor(Math.random() * rolls.length)]; });
   var full = T.hp >= T.max, tAb = T.panel.abilSel.value, tItem = T.panel.itemSel.value;
-  var sub = T.sub > 0 && mv.flags.indexOf("s") < 0 && aAb !== "infiltrator";
+  var sub = T.sub > 0 && mv.flags.indexOf("s") < 0 && !subPass(aAb);
   if (fld.crit) msgs.push("급소에 맞았다!");
   if (r.eff > 1) msgs.push("효과가 굉장했다!"); else if (r.eff < 1) msgs.push("효과가 별로인 듯하다…");
   if (sub) {
@@ -2784,7 +2788,7 @@ BattleTab.prototype.secondary = function (S, T, mv, tgt, msgs) {
   if (guard || T.hp <= 0) return;
   if (e[4] && e[5] === "t" && roll(e[3])) this.boosts(T, e[4], tgt, msgs, true);
   if (e[0] && roll(e[1])) {
-    var st = e[0] === "tri" ? ["par", "brn", "frz"][Math.floor(Math.random() * 3)] : e[0];
+    var st = e[0] === "tri" ? ["par", "brn", "frz"][Math.floor(Math.random() * 3)] : e[0] === "dire" ? ["psn", "par", "slp"][Math.floor(Math.random() * 3)] : e[0];
     if (st === "conf") this.confuse(T, msgs);
     else if (!this.noStatus(T, st)) this.setStatus(T, st, msgs);
   }
@@ -2926,7 +2930,7 @@ BattleTab.prototype.botScore = function (B, A, mo, lv, foe) {
     var mv = mo.mv;
     if ((mv.id === "fakeout" || mv.id === "firstimpression") && B.out > 0) return -1;
     var p = this.dmgPct(this.calcSide(B, true), this.calcSide(A, true), mv, A), s = Math.min(p.avg, 100);
-    if (A.sub > 0 && mv.flags.indexOf("s") < 0) s = Math.min(s, 30);
+    if (A.sub > 0 && mv.flags.indexOf("s") < 0 && !subPass(B.panel.abilSel.value)) s = Math.min(s, 30);
     else if (p.min >= 100) s = 130 + (mv.prio > 0 ? 20 : 0);
     else if (p.max >= 100) s = 105;
     if (mv.acc > 0) s *= mv.acc / 100;
@@ -3310,7 +3314,7 @@ BattleTab.prototype.renderBox = function (S) {
   var f = S.fx, turns = function (n) { return n ? " " + n + "턴" : ""; };
   ["reflect", "light", "aurora"].forEach(function (k) { if (S.panel[k].checked) b.push(WALL_KO[k] + turns(f.walls[k])); });
   if (this.twChk[S.i].checked) b.push("순풍" + turns(f.tw)); if (S.protect) b.push(S.protect === "wide" ? "와이드가드" : "방어 중"); if (S.endure) b.push("버티기");
-  if (S.sub) b.push("대타 " + S.sub); if (S.recharge) b.push("반동 중"); if (S.seed) b.push("씨뿌리기"); if (S.curse) b.push("저주"); if (S.yawn) b.push("하품");
+  if (S.sub) b.push("대타 " + S.sub); if (S.recharge) b.push("반동 중"); if (S.flash) b.push("불꽃 위력 UP"); if (S.seed) b.push("씨뿌리기"); if (S.curse) b.push("저주"); if (S.yawn) b.push("하품");
   if (S.perish) b.push("멸망 " + Math.min(3, S.perish)); if (S.taunt) b.push("도발" + turns(S.taunt)); if (S.conf) b.push("혼란"); if (S.enc) b.push("앙코르" + turns(S.enc.n));
   var lk = this.lockOf(S), lm = lk >= 0 ? this.getMove(S, lk) : null; if (lm) b.push("고정: " + lm.ko);
   if (f.rocks) b.push("스텔스록"); if (f.spikes) b.push("압정×" + f.spikes); if (f.tspikes) b.push("독압정×" + f.tspikes); if (f.web) b.push("끈적끈적네트"); if (f.wish) b.push("소원");
@@ -3585,6 +3589,10 @@ function selfTest() {
   att.status = "brn"; chk(DamageCalc.run(att, dfn, eq, new CalcField()), 45, 53, "화상"); att.status = "";
   att.item = "choiceband"; chk(DamageCalc.run(att, dfn, eq, new CalcField()), 135, 159, "구애머리띠"); att.item = "";
   chk(DamageCalc.run(att, dfn, eq, new CalcField({ crit: true })), 135, 159, "급소");
+  att.ability = "toxicboost"; att.status = "tox"; chk(DamageCalc.run(att, dfn, eq, new CalcField()), 178, 211, "독폭주 2배"); att.status = ""; chk(DamageCalc.run(att, dfn, eq, new CalcField()), 90, 106, "독 아닐 때 독폭주"); att.ability = "";
+  // 챔피언스에서 본가와 다른 기술 값이 들어갔는지 (champions.json)
+  [["스톤샤워", "acc", 95], ["강철날개", "acc", 100], ["얼음숨결", "acc", 100], ["만나자마자", "power", 100], ["베어가르기", "power", 80], ["골드러시", "acc", 95]].forEach(function (x) { var m = CalcData.moveByKo[x[0]]; if (!m || m[x[1]] !== x[2]) bad("챔피언스 기술 값: " + x[0] + " " + (m && m[x[1]]) + " (기대 " + x[2] + ")"); });
+  if (BS_SEC.rockslide[2] !== 20 || BS_SEC.ironhead[2] !== 20 || BS_SEC.moonblast[3] !== 10 || BS_SEC.direclaw[1] !== 30) bad("챔피언스 추가 효과 확률");
   att.boost[1] = 2; chk(DamageCalc.run(att, dfn, eq, new CalcField()), 178, 211, "공격+2"); att.boost[1] = 0;
   var fly = new CalcSide(); fly.form = tform([9], dfn.form.stats);
   var imm = DamageCalc.run(att, fly, eq, new CalcField()); if (imm.error === null || imm.eff !== 0) bad("땅→비행 무효");
@@ -3867,6 +3875,16 @@ function selfTest() {
     function f2(ab) { return CalcData.forms.filter(function (fm) { return fm.abilities.indexOf(ab) >= 0 && fm.types.indexOf(7) < 0 && fm.types.indexOf(5) < 0 && fm.types.indexOf(1) < 0; })[0]; }
     try {
       var mIce = CalcData.moveByKo["냉동빔"], mSlg = CalcData.moveByKo["오물폭탄"], mFang = CalcData.moveByKo["불꽃엄니"], mPulse = CalcData.moveByKo["물의파동"];
+      // 타오르는불꽃: 불꽃 기술을 맞으면 내 불꽃 기술 1.5배, 메가진화용 저장·복원에도 유지, 교체(초기화)하면 사라짐 · 굳건한신념: 대타 무시
+      var fFl = CalcData.forms.filter(function (fm) { return fm.abilities.indexOf("flashfire") >= 0; })[0], fSt = CalcData.forms.filter(function (fm) { return fm.abilities.indexOf("stalwart") >= 0; })[0];
+      plain2(XA, fGar); plain2(XB, fFl); XB.panel.abilSel.value = "flashfire"; t2.freshBattle(); t2.accChk.checked = false; t2.weatherSel.value = ""; t2.terrainSel.value = "";
+      var ff0 = DamageCalc.run(t2.calcSide(XB), t2.calcSide(XA), mFang, t2.field(XA)).maxTotal;
+      t2.hitMove(XA, XB, mFang, "나", "상대", xm); t2.restore(XB, t2.snap(XB));
+      var ff1 = DamageCalc.run(t2.calcSide(XB), t2.calcSide(XA), mFang, t2.field(XA)).maxTotal;
+      if (!XB.flash || XB.hp !== XB.max || ff1 < ff0 * 1.4 || ff1 > ff0 * 1.6) bad("타오르는불꽃 발동 " + ff0 + "→" + ff1);
+      clearVol(XB); if (XB.flash) bad("타오르는불꽃: 교체해도 남음");
+      plain2(XA, fSt); plain2(XB, fGar); XB.sub = 40; XB.hp = XB.max; t2.hitMove(XA, XB, mIce, "나", "상대", xm); if (XB.sub >= 40 || XB.hp < XB.max) bad("대타가 공격을 안 막음");
+      XA.panel.abilSel.value = "stalwart"; XB.sub = 40; XB.hp = XB.max; t2.hitMove(XA, XB, mIce, "나", "상대", xm); if (XB.sub !== 40 || XB.hp >= XB.max) bad("굳건한신념이 대타를 무시 안 함");
       plain2(XA, fGar); plain2(XB, fGar); t2.weatherSel.value = ""; t2.terrainSel.value = ""; t2.freshBattle(); t2.accChk.checked = true;
       Math.random = function () { return 0; };
       t2.secondary(XA, XB, mIce, "상대", xm); if (XB.panel.statusSel.value !== "frz") bad("추가 효과: 냉동빔 얼음");
@@ -3897,7 +3915,7 @@ function selfTest() {
       zero(XB); XB.hp = 0; Math.random = function () { return 0; };
       if (mAnc) { t2.secondary(XA, XB, mAnc, "상대", xm); if ([1, 2, 3, 4, 5].some(function (q5) { return bst(XA, q5) !== 1; })) bad("추가 효과: 원시의힘 자신 +1 (상대가 쓰러져도)"); }
       XB.hp = XB.max; zero(XA); zero(XB);
-      if (secText("moonblast").indexOf("30% 확률로 상대 특공 −1") < 0 || secText("dracometeor").indexOf("자신 특공 −2") < 0) bad("추가 효과: 능력치 설명 " + secText("moonblast"));
+      if (secText("moonblast").indexOf("10% 확률로 상대 특공 −1") < 0 || secText("dracometeor").indexOf("자신 특공 −2") < 0) bad("추가 효과: 능력치 설명 " + secText("moonblast"));
     } finally { Math.random = rnd0; }
     if (fail === sec0) log.push("ok   추가 효과: 기술 " + Object.keys(BS_SEC).length + "개 (얼음·독·화상·마비·혼란·풀죽음·능력치 변화) · 얼음 녹음 · 타입 면역 · 우격다짐 · 혼란 자해 정상");
     // 구애 고정

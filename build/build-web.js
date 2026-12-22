@@ -13,7 +13,15 @@ const norm = s => String(s).replace(/[^A-Za-z0-9]/g, '').toLowerCase();
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8').replace(/^\uFEFF/, '');
 const lines = f => read(f).split(/\r?\n/).filter(l => l !== '');
 
+// 챔피언스에서 본가와 다른 값 (champions.json) — moves.csv·계산기 기술에 덮어씀
+const CH = JSON.parse(read('champions.json'));
+const TYPE_ID = { Normal: 1, Fighting: 2, Flying: 3, Poison: 4, Ground: 5, Rock: 6, Bug: 7, Ghost: 8, Steel: 9, Fire: 10, Water: 11, Grass: 12, Electric: 13, Psychic: 14, Ice: 15, Dragon: 16, Dark: 17, Fairy: 18 };
 function csv(f) {
+  const rows = csv0(f);
+  if (f === 'moves.csv') rows.forEach(r => { const c = CH.moves[norm(r.identifier)]; if (!c) return; if (c.power) r.power = String(c.power); if (c.acc) r.accuracy = String(c.acc); if (c.type) r.type_id = String(TYPE_ID[c.type]); });
+  return rows;
+}
+function csv0(f) {
   const ls = lines(f); const head = ls[0].split(',');
   return ls.slice(1).map(l => {
     const out = []; let cur = '', q = false;
@@ -37,7 +45,12 @@ for (const l of calcAll) {
   const bar = l.indexOf('|');
   if (sec === '#SPRITES') sprites[l.slice(0, bar)] = l.slice(bar + 1);
   else if (sec === '#ITEMICONS') icons[l.slice(0, bar)] = l.slice(bar + 1);
-  else calc.push(l);
+  else calc.push(sec === '#MOVES' ? champMove(l) : l);
+}
+function champMove(l) {
+  const f = l.split('|'), c = CH.moves[f[0]]; if (!c) return l;
+  if (c.type) f[2] = c.type; if (c.power) f[3] = String(c.power); if (c.acc) f[5] = String(c.acc); if (c.flags) f[8] = c.flags; if (c.sec) f[11] = '1';
+  return f.join('|');
 }
 
 // ── 2. 해설 사전: Program.template.cs 의 Notes 에서 그대로 추출 ──
@@ -54,6 +67,7 @@ function dict(name) {
   return o;
 }
 const notes = cs ? { ab: dict('Abilities'), st: dict('StatusMoves'), at: dict('AttackMoves'), it: dict('Items') } : JSON.parse(read('notes.json'));
+for (const k in CH.notes) Object.assign(notes[k], CH.notes[k]);   // 챔피언스에서 바뀐 효과 설명
 if (cs) fs.writeFileSync(path.join(SRC, 'notes.json'), JSON.stringify(notes, null, 0).replace(/","/g, '",\n"'));
 
 // ── 3. 배틀 데이터(사용률) 한국어화 ──
@@ -136,16 +150,17 @@ for (const k in weatherMv) if (moveKo[k]) build.wx[moveKo[k]] = weatherMv[k];
   const AIL = { 1: 'par', 2: 'slp', 3: 'frz', 4: 'brn', 5: 'psn', 6: 'conf' };
   build.sec = {};
   for (const k in moveRow) {
-    const r = moveRow[k], m = meta[r.id];
+    const r = moveRow[k], m = meta[r.id], ch = CH.moves[k] || {};
+    if (ch.sec) { build.sec[k] = ch.sec; continue; }
     if (r.damage_class_id === '1' || !m) continue;
     let a = AIL[m.meta_ailment_id] || '', c = a ? +m.ailment_chance || +r.effect_chance || 100 : 0;
     if (a === 'psn' && r.effect_id === '203') a = 'tox';          // 독니: 맹독
     if (r.identifier === 'tri-attack') { a = 'tri'; c = +m.ailment_chance; } // 트라이어택: 마비·화상·얼음 중 하나
-    const f = +m.flinch_chance || 0;
+    const f = ch.flinch || +m.flinch_chance || 0;
     // 능력치 변화 (move_meta_stat_changes.csv): 분류 6 = 상대, 7 = 자신 · stat_id 2~6 → 공격~스피드(1~5), 명중·회피는 시뮬레이터에 없어서 뺌
     const sm = {}; (statCh[r.id] || []).forEach(x => { const i = +x.stat_id - 1; if (i >= 1 && i <= 5) sm[i] = +x.change; });
     const hasS = Object.keys(sm).length && (m.meta_category_id === '6' || m.meta_category_id === '7');
-    const sc = hasS ? +m.stat_chance || +r.effect_chance || 100 : 0;
+    const sc = hasS ? ch.statChance || +m.stat_chance || +r.effect_chance || 100 : 0;
     if ((a && c > 0) || f > 0 || hasS) build.sec[k] = hasS ? [a, a ? c : 0, f, sc, sm, m.meta_category_id === '6' ? 't' : 's'] : [a, c, f];
   }
   const fl = {}; for (const r of csv('move_flags.csv')) fl[r.identifier] = r.id;

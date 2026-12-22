@@ -39,6 +39,9 @@ $abilityNames = Get-NameMap 'ability_names.csv' 'ability_id'
 $itemNamesApi = Get-NameMap 'item_names.csv' 'item_id'
 $moveClass = @{}; $moveMeta = @{}; $typeEn = @{ '1'='Normal'; '2'='Fighting'; '3'='Flying'; '4'='Poison'; '5'='Ground'; '6'='Rock'; '7'='Bug'; '8'='Ghost'; '9'='Steel'; '10'='Fire'; '11'='Water'; '12'='Grass'; '13'='Electric'; '14'='Psychic'; '15'='Ice'; '16'='Dragon'; '17'='Dark'; '18'='Fairy' }
 foreach ($r in (Import-Csv "$Dir\moves.csv")) { $moveClass[$r.id] = $r.damage_class_id; $moveMeta[$r.id] = @($typeEn[$r.type_id], $(if ($r.power) { $r.power } else { '0' }), $(if ($r.accuracy) { $r.accuracy } else { '0' }), $r.priority, $r.damage_class_id) }  # 1 status 2 physical 3 special
+# 챔피언스에서 본가와 다른 기술 값 (champions.json)
+$champ = (Get-Content "$Dir\champions.json" -Raw -Encoding UTF8 | ConvertFrom-Json).moves
+foreach ($cp in $champ.PSObject.Properties) { $cid = $moveNames.enToId[$cp.Name]; if (-not $cid) { continue }; $cv = $cp.Value; if ($cv.type) { $moveMeta[$cid][0] = $cv.type }; if ($cv.power) { $moveMeta[$cid][1] = [string]$cv.power }; if ($cv.acc) { $moveMeta[$cid][2] = [string]$cv.acc } }
 function Move-Meta($n) { $k = Norm $n; if ($moveNames.enToId.ContainsKey($k)) { return ($moveMeta[$moveNames.enToId[$k]] -join ',') }; return 'Normal,0,0,0,1' }
 $rowsCache = @{}
 function Get-Rows($sid, $folder = 'rows') { $ck = "$folder/$sid"; if (-not $rowsCache.ContainsKey($ck)) { $rowsCache[$ck] = @(Get-Rows0 $sid $folder) }; return ,$rowsCache[$ck] }
